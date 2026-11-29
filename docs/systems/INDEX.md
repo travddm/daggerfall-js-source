@@ -1,6 +1,4 @@
-# Systems
-
-One page per major gameplay area: what it does, where it lives, its data and its invariants.
+# Systems index
 
 - [characters.md](characters.md): races, classes, attributes and skills, character creation, advancement, the
   online firmament tree, bodies and the paperdoll.

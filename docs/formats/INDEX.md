@@ -1,7 +1,4 @@
-# Formats
-
-Data files the game reads (Daggerfall's ARENA2, Morrowind, Daggerfall Unity mods), the readers that parse them, and
-how player-visible text is localized.
+# Formats index
 
 - [arena2-data.md](arena2-data.md) - where ARENA2 bytes come from: the data gate, IndexedDB stores, the ingest filter,
   the dev server, real-data tests.

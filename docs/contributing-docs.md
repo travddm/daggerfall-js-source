@@ -25,7 +25,7 @@ copy is right.
 A page changes in the same commit as the code that makes it wrong. When in doubt, ask whether a reader of the page
 after the change would be confused or misled: if so, the page is part of the change.
 
-A new page goes in its folder's `README.md` table in the same commit.
+A new page goes in its folder's `INDEX.md` in the same commit.
 
 ## What a page never holds
 

@@ -1,7 +1,4 @@
-# Multiplayer
-
-The online game: the relay (`server/`), the wire protocol, the client's net layer, the account service
-(`server-account/`), moderation and staff tools, and group content.
+# Multiplayer index
 
 - [relay.md](relay.md) - the Cloudflare Worker and its `Room` Durable Object: routes, room kinds, hello, storage,
   alarms, deploy, tests.

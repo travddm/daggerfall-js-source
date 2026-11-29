@@ -1,6 +1,4 @@
-# Architecture
-
-How the browser client is put together: boot, scene hosts, the frame, module layout and the rules for adding code.
+# Architecture index
 
 - [boot-and-frame.md](boot-and-frame.md) - `src/main.js`, the scene routes, `bootWorld`'s setup, the mode machine and
   the order of work in one frame.

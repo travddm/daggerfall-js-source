@@ -1,7 +1,4 @@
-# Testing
-
-How the test suite is organised and run, how to write a test here, and the browser and service probes that sit
-outside the suite.
+# Testing index
 
 - [running-tests.md](running-tests.md) - the runner, `npm test`, shards, `test:changed`, recorded times, game data,
   and what CI runs.

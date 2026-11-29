@@ -1,7 +1,4 @@
-# Operations
-
-How DFO Online is built, deployed, released and administered: the GitHub Actions workflows, the Cloudflare Workers
-and their configuration, the desktop app release, and the manual workflows that repair or read production data.
+# Operations index
 
 - [workflows.md](workflows.md) - every workflow in `.github/workflows/`: trigger, purpose and secrets, and the
   conventions they share.

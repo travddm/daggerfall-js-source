@@ -12,7 +12,7 @@
 //   node tools/vendored-mods.ts --report <folder>   # print every hit of one mod (or "shared")
 //
 // TODO: delete this tool, tools/vendored-mods.json, test/tooling/vendored-mods.test.ts,
-// docs/testing/vendored-mods-ratchet.md and their entries in .prettierignore and docs/testing/README.md when the last
+// docs/testing/vendored-mods-ratchet.md and their entries in .prettierignore and docs/testing/INDEX.md when the last
 // vendored mod has left core: the ratchet then guards nothing.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
