@@ -70,6 +70,23 @@ test('the frame reset credits nothing, and a zone open across it keeps what came
   assert.equal(window.get('hud').draws, 25);
 });
 
+test('the shadow maps draw total, written once after the pass, is credited to the shadow zone', () => {
+  const { gl } = fakeContext();
+  const stats = { ...freshStats(), shadowDraws: 0 };
+  const counts = new PassCounts(gl, stats);
+  counts.enter('shadow');
+  stats.draws++;
+  counts.enter('batches');
+  stats.shadowDraws = 280;
+  stats.draws += 4;
+  counts.leave();
+  counts.endFrame();
+  stats.shadowDraws = 0;
+  const window = counts.takeWindow();
+  assert.equal(window.get('shadow').draws, 281);
+  assert.equal(window.get('batches').draws, 4);
+});
+
 test('distinct textures are counted per frame, and a zone marked twice in a frame counts a texture once', () => {
   const { gl, binds } = fakeContext();
   const counts = new PassCounts(gl, freshStats());

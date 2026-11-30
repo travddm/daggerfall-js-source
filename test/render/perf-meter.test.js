@@ -68,7 +68,7 @@ test('readout off: no meter, the renderer counters stay plain fields and the con
     const { renderer, context, restore } = rendererAt(search);
     try {
       assert.equal(renderer._perf?.passCounts ?? null, null, `no counting under "${search}"`);
-      for (const name of ['draws', 'programBinds', 'vaoBinds', 'texBinds']) {
+      for (const name of ['draws', 'programBinds', 'vaoBinds', 'texBinds', 'shadowDraws']) {
         const field = Object.getOwnPropertyDescriptor(renderer.stats, name);
         assert.ok('value' in field, `stats.${name} is a plain field under "${search}"`);
       }

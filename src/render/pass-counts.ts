@@ -12,8 +12,14 @@ export const COUNTED_STATS = ['draws', 'programBinds', 'vaoBinds', 'texBinds'] a
 
 export type CountedStat = (typeof COUNTED_STATS)[number];
 
+/**
+ * The renderer writes the shadow maps' draw total once a frame, after the shadow pass and while another zone may be
+ * open. Its rises are credited to the zone the replays ran in, as that zone's draws.
+ */
+const SHADOW_DRAWS_ZONE = 'shadow';
+
 /** The part of `renderer.stats` this module reads. Other fields are left alone. */
-export type RendererCounters = Record<CountedStat, number> & { [other: string]: unknown };
+export type RendererCounters = Record<CountedStat, number> & { shadowDraws?: number; [other: string]: unknown };
 
 /** The part of a WebGL context this module wraps. */
 export type TextureBinder = { bindTexture(target: number, texture: unknown): void };
@@ -46,18 +52,16 @@ export class PassCounts {
   private frames = 0;
 
   constructor(gl: TextureBinder, stats: RendererCounters) {
-    for (const name of COUNTED_STATS) this.creditIncrements(stats, name);
+    for (const name of COUNTED_STATS) this.creditIncrements(stats, name, name, () => this.open);
+    if (typeof stats.shadowDraws === 'number') {
+      this.creditIncrements(stats, 'shadowDraws', 'draws', () => this.tally(SHADOW_DRAWS_ZONE));
+    }
     this.watchTextureBinds(gl);
   }
 
   /** Credit what is counted from now on to `zone`, until `leave` or the next `enter`. */
   enter(zone: string): void {
-    let tally = this.tallies.get(zone);
-    if (!tally) {
-      tally = emptyTally();
-      this.tallies.set(zone, tally);
-    }
-    this.open = tally;
+    this.open = this.tally(zone);
   }
 
   /** Stop crediting. Work done between zones is not counted, as the meter does not time it either. */
@@ -101,20 +105,35 @@ export class PassCounts {
   }
 
   /**
-   * Replace a plain counter with an accessor that credits each rise to the open zone. A fall is the renderer's
+   * Replace a plain counter with an accessor that credits each rise to a zone's `column`. A fall is the renderer's
    * reset at the frame's start: it credits nothing, and later rises count from the new value.
    */
-  private creditIncrements(stats: RendererCounters, name: CountedStat): void {
-    let value = stats[name];
+  private creditIncrements(
+    stats: RendererCounters,
+    name: CountedStat | 'shadowDraws',
+    column: CountedStat,
+    creditTo: () => ZoneTally | null,
+  ): void {
+    let value = stats[name] as number;
     Object.defineProperty(stats, name, {
       configurable: true,
       enumerable: true,
       get: () => value,
       set: (next: number) => {
-        if (this.open && next > value) this.open[name] += next - value;
+        const tally = next > value ? creditTo() : null;
+        if (tally) tally[column] += next - value;
         value = next;
       },
     });
+  }
+
+  private tally(zone: string): ZoneTally {
+    let tally = this.tallies.get(zone);
+    if (!tally) {
+      tally = emptyTally();
+      this.tallies.set(zone, tally);
+    }
+    return tally;
   }
 
   private watchTextureBinds(gl: TextureBinder): void {
