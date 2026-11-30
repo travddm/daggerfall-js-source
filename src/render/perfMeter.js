@@ -22,6 +22,8 @@
 // the renderer's - the sky and its cloud march run from scenes/shared.js
 // - can mark its own span without the renderer being threaded to it.
 
+import { PassCounts, passCountsLine } from './pass-counts.ts';
+
 export const PERF_EVERY = 120;
 
 /** The door: `?perf` anywhere in the query. */
@@ -85,8 +87,10 @@ export class PerfMeter {
    *  @param {boolean} zones VC6d: tile the frame into passes
    *  @param {boolean} cpu PERF-CPU: tile it on the MAIN THREAD's clock
    *    instead of the GPU's. The same zones, the same `mark` call sites,
-   *    a different clock - and no extension, so it answers everywhere. */
-  constructor(gl, zones = false, cpu = false) {
+   *    a different clock - and no extension, so it answers everywhere.
+   *  @param {import('./pass-counts.ts').RendererCounters} [stats] the renderer's counters. With the CPU clock they
+   *    are credited to the open zone, and the line gains a row of counts per pass. */
+  constructor(gl, zones = false, cpu = false, stats = null) {
     this.gl = gl;
     this.ext = gl.getExtension?.('EXT_disjoint_timer_query_webgl2') ?? null;
     // PERF-CPU: the CPU arm needs no extension and does not share the
@@ -96,6 +100,7 @@ export class PerfMeter {
     this.cpuOpen = null;           // [name, startedAt]
     this.cpuFrames = 0;
     this._now = () => (globalThis.performance?.now?.() ?? Date.now());
+    this.passCounts = this.cpu && stats ? new PassCounts(gl, stats) : null;
     this.queries = [];
     this.active = null;
     this.samples = [];
@@ -178,12 +183,14 @@ export class PerfMeter {
   _cpuMark(name) {
     this._cpuClose();
     this.cpuOpen = [name, this._now()];
+    this.passCounts?.enter(name);
   }
   _cpuClose() {
     if (!this.cpuOpen) return;
     const [name, at] = this.cpuOpen;
     this.cpuOpen = null;
     this.cpuZones.set(name, (this.cpuZones.get(name) ?? 0) + (this._now() - at));
+    this.passCounts?.leave();
   }
   _closeZone() {
     if (!this.openZone) return;
@@ -224,11 +231,16 @@ export class PerfMeter {
     if (this.cpu) {
       this._cpuClose();
       this.cpuFrames++;
+      this.passCounts?.endFrame();
       if (this.frames % PERF_EVERY === 0) {
         const means = new Map();
         for (const [name, ms] of this.cpuZones) means.set(name, ms / Math.max(1, this.cpuFrames));
         this.cpuZones.clear(); this.cpuFrames = 0;
-        return perfZoneLine(means, counts, 'cpu');
+        const line = perfZoneLine(means, counts, 'cpu');
+        if (!this.passCounts) return line;
+        // The counts are a second row in the time row's order, so the time row reads as it did before.
+        const order = [...means.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name);
+        return `${line}\n${passCountsLine(this.passCounts.takeWindow(), order)}`;
       }
       return null;
     }
