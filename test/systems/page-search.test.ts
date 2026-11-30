@@ -68,3 +68,23 @@ test('the search is read from the browser once, and again after each change', ()
   for (const listener of listeners) listener();
   assert.equal(isOnlinePage(), true, 'a move through the history');
 });
+
+test('while the search stands, a read does not touch the page location at all, and a change is still seen', () => {
+  let locationReads = 0;
+  Object.defineProperty(globalThis, 'location', {
+    configurable: true,
+    get: () => {
+      locationReads++;
+      return location;
+    },
+  });
+  globalThis.history.replaceState(null, '', '?world&skin=classic');
+  assert.equal(pageSearch(), '?world&skin=classic');
+  const readsAfterChange = locationReads;
+  for (let i = 0; i < 100; i++) assert.equal(skinOverride(), 'classic');
+  assert.equal(locationReads, readsAfterChange, 'the stored search answers alone');
+
+  globalThis.history.pushState(null, '', '?world');
+  assert.equal(skinOverride(), null, 'the next read after a change is the new URL');
+  assert.ok(locationReads > readsAfterChange);
+});

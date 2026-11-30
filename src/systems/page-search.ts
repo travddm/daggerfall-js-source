@@ -49,6 +49,9 @@ function watchHistory(): boolean {
 
 /** The page's `location.search`, or '' on a page without a location. */
 export function pageSearch(): string {
+  // Stored only after a browser location was seen and its history watched, and dropped on each change, so it answers
+  // without touching `location` at all. The online lane and the skin ask over a hundred times a frame.
+  if (storedSearch !== null) return storedSearch;
   const location = page.location;
   if (!location) return '';
   if (!isBrowserLocation(location)) return location.search ?? '';
@@ -56,6 +59,6 @@ export function pageSearch(): string {
     watching = watchHistory();
     if (!watching) return location.search ?? '';
   }
-  if (storedSearch === null) storedSearch = location.search ?? '';
+  storedSearch = location.search ?? '';
   return storedSearch;
 }
