@@ -45,7 +45,7 @@ mod's lines without adding any, such as a host split, and say so in the pull req
 
 When the last vendored mod has left core, the ratchet guards nothing: the pull request that removes that mod also
 deletes `tools/vendored-mods.ts`, its manifest, its test, this page and their entries in `.prettierignore` and
-`docs/testing/README.md`.
+`docs/testing/INDEX.md`.
 
 Removal pull requests that run in parallel conflict on the counts they both lower, `shared.counts.lines` most often.
 Take either side, then run `--update` on the merged tree.

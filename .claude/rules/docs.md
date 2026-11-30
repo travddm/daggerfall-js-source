@@ -28,7 +28,7 @@ The docs are `docs/`. The base rules are in `docs/README.md` ("Writing these pag
 ## Keeping the docs true
 
 - A change that makes a page wrong updates that page in the same pull request.
-- A new page goes in its folder's `README.md` table. Keep a page under about 250 lines.
+- A new page goes in its folder's `INDEX.md`. Keep a page under about 250 lines.
 - A README beside code (`tools/parity/README.md`, a `vendor/<mod>/README.md`) follows the same rules.
 
 ## Before a push
