@@ -44,7 +44,7 @@ comparison, retro mode and render scale, and GPU memory release.
 | Tool | How | Gives |
 | --- | --- | --- |
 | FPS counter | `?fps`, or the Show FPS preference | Frames per second, frame time, draws and binds from `renderer.stats`, GPU name and frame size. |
-| Perf meter | `?perf` (`src/render/perfMeter.js`) | One console line every `PERF_EVERY` world frames: GPU time from `beginFrame` to the resolve, and pass counts. `?perf=zones` splits GPU time by pass (shadow, world, air ...). Needs `EXT_disjoint_timer_query_webgl2` (Chrome has it; Firefox and Safari mostly do not). |
+| Perf meter | `?perf` (`src/render/perfMeter.js`) | One console line every `PERF_EVERY` world frames: GPU time from `beginFrame` to the resolve, and pass counts. `?perf=zones` splits GPU time by pass (shadow, world, air ...). Needs `EXT_disjoint_timer_query_webgl2` (Chrome has it; Firefox and Safari mostly do not). `?perf=cpu` times the same zones on the page's main thread, on every browser, and adds a second row: each zone's draws and program, VAO and texture binds as `renderer.stats` counts them, then the context's texture binds and distinct textures (`src/render/pass-counts.ts`). The counting adds about 0.6 ms of main-thread time a frame while it is on; without `?perf=cpu` nothing is installed. |
 | Perf probe | `ARENA2_PATH=... npm run perf` (`tools/perfProbe.mjs`) | Boots the real game in Playwright and logs FPS, frame time, script time, draws and texture binds for a city, the open road and a dungeon. `HEADED=1` uses the machine's GPU; headless runs on SwiftShader and its numbers are relative only. `SCENES=` picks scenes; `OUT=` appends JSON rows. |
 | Frame stats in a probe | `window.__renderer.stats` with `?shot` | The same counters, read by a script. |
 
