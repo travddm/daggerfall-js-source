@@ -100,7 +100,7 @@ test('PERF-CPU: `?perf=cpu` is its own door, and it does not turn the zone door 
   assert.equal(perfCpu('?perf'), false);
   assert.equal(perfCpu('?perf=zones'), false);
   assert.equal(perfCpu(''), false);
-  assert.match(read('src/render/renderer.js'), /new PerfMeter\(gl, perfZones\(\), perfCpu\(\)\)/, 'and the renderer passes it');
+  // That the renderer passes the CPU door to its meter is checked by running it: test/render/perf-meter.test.js.
 });
 
 test('PERF-CPU: the zones TILE on the main thread’s clock - they sum to the frame, nothing is double-counted, and the line names its clock', () => {
