@@ -759,6 +759,21 @@ export function createBloodDecalPool({ capacity = 1000, rng = Math.random } = {}
     return n;
   }
 
+  /**
+   * A mark from another ring, moved into the next slot. The object stays the same, so a holder that checks
+   * `at(d.slot) === d` still finds it. A ring built again at a new size keeps its marks this way, oldest first.
+   * @param {any} d
+   */
+  function adopt(d) {
+    if (!ring[next]) live++;
+    d.slot = next;
+    ring[next] = d;
+    serial = Math.max(serial, d.serial + 1);
+    next = (next + 1) % cap;
+    if (d.slot + 1 > touched) touched = d.slot + 1;
+    return d;
+  }
+
   /** A mode change throws the room away, and the blood with it. */
   function clear() {
     ring.fill(null);
@@ -784,7 +799,7 @@ export function createBloodDecalPool({ capacity = 1000, rng = Math.random } = {}
   return {
     ranges,
     get touched() { return touched; },
-    place, decals, at, shiftOrigin, clear,
+    place, adopt, decals, at, shiftOrigin, clear,
     get capacity() { return cap; },
     get count() { return live; },
     get placed() { return serial; },

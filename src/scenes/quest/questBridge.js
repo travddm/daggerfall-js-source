@@ -613,14 +613,14 @@ export function createQuestBridge(ctx, { label = 'host' } = {}) {
   // macro world is (setMacroWorld above)
   setActSink((kind, n) => questlines.act(kind, n));
 
-  // QuestMachine.Update's pacing (QuestMachine.cs:305-320): tick at
-  // ticksPerSecond of REAL time; the timer resets to ZERO on fire,
-  // dropping the excess, verbatim.
+  // QuestMachine.Update's pacing (QuestMachine.cs:305-320): tick at ticksPerSecond of REAL time; the timer resets to
+  // ZERO on fire, dropping the excess, verbatim. Each tick also follows the mods' quest lists (followListGates).
   let updateTimer = 0;
   function tick(dtSeconds) {
     updateTimer += dtSeconds;
     if (updateTimer < 1 / TICKS_PER_SECOND) return false;
     machine.tick();
+    questLists.followListGates();
     updateTimer = 0;
     questlines.look();   // QL1: what each stamped quest's state has shown, latched
     news();

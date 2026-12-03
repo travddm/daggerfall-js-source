@@ -1041,7 +1041,7 @@ export const FEATURES = Object.freeze([
     get title() { return t('features.mod.title', '{title} by {author}', { title: 'Windmills of Daggerfall', author: 'Kamer' }); },
     get note() { return t('features.mod.windmillsKamer.note', 'Windmills with turning sails on seven farms, with machinery inside and a look for every climate and '
       + 'season. Off leaves the farms as they were.'); },
-    get effect() { return t('features.effect.farmLoads', 'Takes effect when a farm next loads.'); },
+    get effect() { return t('features.effect.farmsInSight', 'Takes effect at once. Farms in sight change within a few seconds.'); },
     kinds: Object.freeze(['mod']),
     control: Object.freeze({ store: 'prefs', key: WINDMILLS_KEY, initial: true, online: 'player' }),
   }),
@@ -1098,7 +1098,7 @@ export const FEATURES = Object.freeze([
   // and a food read the switch as they are used; the quest pack is offered
   // while it is on. AUDIT 28 F4: the pack is read once, when the quest lists
   // are built (questLists.js) - so the row says the two halves apart.
-  modFeature('foraging', () => t('features.mod.foraging.effect', 'Takes effect at once; its quests the next time you start the game from the main menu.'), 'world'),
+  modFeature('foraging', () => t('features.effect.atOnce', 'Takes effect at once.'), 'world'),
   // DEX0: DAGGERFALL ENEMY EXPANSION - `combat`, beside the other bestiary mod. Loaded for the game or not, as DFU loads
   // a mod (its rows, its tables and its hooks written at its install - modSettings.js latchModLoaded), so a switch
   // flipped mid-game waits for the next load, as Roleplay & Realism's enemy appearance does.
@@ -1653,7 +1653,7 @@ export const FEATURES = Object.freeze([
     get note() { return t('features.blood.note', 'Stains stay on floors and walls where blood lands. A big killing blow sprays it further, and a heavy '
       + 'hit on you splashes a few drops on the screen. The slider sets how much, from Light to Abattoir; Off '
       + 'keeps the classic splash that fades away.'); },
-    get effect() { return t('features.blood.effect', 'Takes effect at once; the number of marks that stay changes when the game next loads or you enter a dungeon.'); },
+    get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
     kinds: Object.freeze(['enhanced']),
     // FT18: BLOOD, ONE ROW. BLOOD1's marks, BLOOD1b's overkill, BLOOD2e's lens and BLOOD2g's gore were four tiles over
     // one system, and the gore dial had no Off: the one question a player asks - blood or no blood - took three

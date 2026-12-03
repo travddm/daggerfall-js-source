@@ -41,6 +41,7 @@ export class DynamicSkies {
       this.skyboxSettings[weather] = [s, s];
     }
     // loadFogSettings / ProcessFogSetting: WeatherManager's five, replaced
+    this.fogPresets = assets.fogPresets;
     this.fogSettings = fogSettingsFromPresets(assets.fogPresets, settings.densitySetting ?? 1);
     // SetLightCurve: SunlightManager.LightCurve, replaced
     this.lightCurve = parseLightCurve(assets.lightCurve);
@@ -78,6 +79,21 @@ export class DynamicSkies {
     // Init: currentWeather = None, force, OnWeatherChange(None), SetFogDistance
     this.onWeatherChange('sunny');
     this.setFogDistance('sunny');
+  }
+
+  /**
+   * The mod's settings changed while the game runs. The mod reads them once, in Init; here the fog density and the
+   * pixel snow follow a change in the settings window. Answers whether the pixel snow changed, so the caller can hand
+   * the new one to the falling snow.
+   * @param {object} settings the mod's modsettings values, as the constructor takes them
+   */
+  applySettings(settings = {}) {
+    this.settings = settings;
+    this.fogSettings = fogSettingsFromPresets(this.fogPresets, settings.densitySetting ?? 1);
+    const pixelSnow = settings.ActivatePixelSnow ? pixelSnowSettings(settings) : null;
+    const same = JSON.stringify(pixelSnow) === JSON.stringify(this.pixelSnow);
+    this.pixelSnow = pixelSnow;
+    return !same;
   }
 
   /** getWeatherIndex. */

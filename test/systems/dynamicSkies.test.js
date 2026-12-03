@@ -34,11 +34,12 @@ import { FOG_SETTINGS, fogForWeather, fogFactor } from '../../src/world/weather.
 import { MOD_SETTINGS, modSetting, setModSetting, modSettingsOf, isIntKey, _resetModSettings } from '../../src/systems/modSettings.js';
 import { CREDITS } from '../../src/ui/credits.js';
 import { AmbientEffects } from '../../src/systems/ambientEffects.js';
+import { createLiveSkyDials } from '../../src/scenes/live-sky-dials.js';
 import { Renderer } from '../../src/render/renderer.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (p) => readFileSync(join(root, p), 'utf8');
-const V = 'vendor/dynamic-skies';
+const VENDOR = 'dynamic-skies'; const V = `vendor/${VENDOR}`;
 const near = (a, b, eps = 1e-6) => Math.abs(a - b) < eps;
 
 const PRESET_NAMES = ['SkyboxSunny', 'SkyboxCloudy', 'SkyboxOvercast', 'SkyboxFog', 'SkyboxRain', 'SkyboxThunder', 'SkyboxSnow'];
@@ -111,7 +112,7 @@ test('DS1 vendor: the README records the permission and the credit row names the
   assert.ok(row, 'no credit row');
   assert.equal(row.version, '2.3.4');
   assert.equal(row.author, 'BadLuckBurt and carademono');
-  assert.deepEqual([...row.vendor], ['dynamic-skies']);
+  assert.deepEqual([...row.vendor], [VENDOR]);
   assert.equal(row.contact, "Lysandus' Tomb Discord server");   // the manifest's own words
 });
 
@@ -702,8 +703,9 @@ test('MODS AUDIT: FlashOnce reads the player LIVE - a double flash\u2019s second
   assert.ok(near(e.tick(0.06).x, 7));
 });
 
+const freshSky = (settings) => new DynamicSkies(assets(), settings, () => 0.25);
 test('MODS AUDIT: a flash rolled under a NON-Thunder word runs on indoors, on Unity\u2019s clock - it does not freeze at the door and pay out on the way back', () => {
-  const d = new DynamicSkies(assets(), {}, () => 0.25);
+  const d = freshSky({});
   const base = 405 * 360 * MINUTES_PER_DAY + 10 * MINUTES_PER_DAY;
   const at = (s, weather, dt = 1 / 60) => d.tick({ minuteOfDay: 12 * 60, classicMinutes: base + 12 * 60, weather, seconds: s, dt, weatherScale: 1 });
   at(0, 'sunny'); at(0.1, 'thunder'); at(0.2, 'thunder');
@@ -747,4 +749,37 @@ test('MODS AUDIT: SunSizeConvergence is an int on the struct; the frame clamp is
   assert.ok(d.phases, 'and the phases are on the instance');
   const e = new DynamicSkies(assets(), {}, () => 0.25);
   assert.equal(e.phases, null, 'without a clock nothing is applied - the first tick is Init\u2019s WorldTime.Now');
+});
+
+
+test('the mod follows its dials in the settings window while the game runs, as the sky controller wires it: the fog density and the pixel snow', () => {
+  _resetModSettings();
+  try {
+    const sky = freshSky(modSettingsOf(VENDOR));
+    const dials = createLiveSkyDials({ sky, readDials: () => modSettingsOf(VENDOR) });
+    let snowTold = 0;
+    dials.onPixelSnow(() => snowTold++);
+    const thin = sky.fogSettings.overcast.density;
+    assert.equal(sky.pixelSnow, null, 'the pixel snow is off by default');
+    assert.equal(dials.follow(), false, 'nothing changed');
+
+    setModSetting(VENDOR, 'densitySetting', 6);
+    assert.equal(dials.follow(), true);
+    assert.ok(sky.fogSettings.overcast.density > thin, 'a thicker fog');
+    assert.equal(fogForWeather('overcast', sky.fogSettings), sky.fogSettings.overcast, 'the row a host reads is the new one');
+    assert.equal(snowTold, 0, 'the snow did not change');
+
+    setModSetting(VENDOR, 'ActivatePixelSnow', true);
+    dials.follow();
+    assert.equal(snowTold, 1, 'the falling snow is told');
+    setModSetting(VENDOR, 'MaxParticleSize', 600);
+    dials.follow();
+    assert.equal(snowTold, 2);
+    assert.equal(sky.pixelSnow.maxParticleSize, 600 / 100000);
+    setModSetting(VENDOR, 'ActivatePixelSnow', false);
+    dials.follow();
+    assert.equal(sky.pixelSnow, null);
+  } finally {
+    _resetModSettings();
+  }
 });

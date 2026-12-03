@@ -60,9 +60,9 @@ const INIT_AT_GAME_START = 'InitAtGameStart';
 const _questLists = [];
 const _questListGates = new Map();
 /** `isOn` is the port's stand-in for "the mod is loaded": a list whose
- *  gate answers false is skipped by LoadQuestLists (read when the
- *  manager loads - the mod's Enabled takes effect when the game next
- *  loads, as its Features row says). */
+ *  gate answers false is skipped by LoadQuestLists. The gate is read as
+ *  the lists load and again on each quest tick (followListGates), so a
+ *  mod switched in the settings adds or removes its quests at once. */
 export function registerQuestList(name, isOn = null) {
   if (_questLists.includes(name)) return false;
   _questLists.push(name);
@@ -91,7 +91,18 @@ export class QuestListsManager {
     this.init.length = 0;
     this._loadQuestList('Classic');
     this._loadQuestList('DFU');
-    for (const questList of registeredQuestLists()) this._loadQuestList(questList);   // :160-161 - the registered lists
+    const open = registeredQuestLists();
+    this.openLists = open.join('|');
+    for (const questList of open) this._loadQuestList(questList);   // :160-161 - the registered lists
+  }
+
+  /** Daggerfall Unity loads a mod at start, so its lists never change in a game. Here a mod's switch can change while
+   *  the game runs: when the set of lists whose gate is open differs from the set the last load read, every list is
+   *  read again. Answers whether it read them. */
+  followListGates() {
+    if (registeredQuestLists().join('|') === this.openLists) return false;
+    this.loadQuestLists();
+    return true;
   }
 
   _loadQuestList(name) {
