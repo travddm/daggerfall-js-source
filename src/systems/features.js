@@ -1041,7 +1041,7 @@ export const FEATURES = Object.freeze([
     get title() { return t('features.mod.title', '{title} by {author}', { title: 'Windmills of Daggerfall', author: 'Kamer' }); },
     get note() { return t('features.mod.windmillsKamer.note', 'Windmills with turning sails on seven farms, with machinery inside and a look for every climate and '
       + 'season. Off leaves the farms as they were.'); },
-    get effect() { return t('features.mod.windmillsKamer.effect', 'Takes effect when a farm next loads.'); },
+    get effect() { return t('features.effect.farmLoads', 'Takes effect when a farm next loads.'); },
     kinds: Object.freeze(['mod']),
     control: Object.freeze({ store: 'prefs', key: WINDMILLS_KEY, initial: true, online: 'player' }),
   }),

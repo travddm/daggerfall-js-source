@@ -113,8 +113,7 @@ import { CATEGORIES, keysOf, isSettingItem, optionPath, whereIs } from '../setti
 import { GRAPHICS_PRESETS, PRESET_ROWS, PRESET_PARTS, presetNow } from '../../systems/graphicsPresets.js';   // ORG2; MEM-AUDIT: and its parts
 import { classicRenderingRow, classicRenderingSearchText } from './classic-rendering-row.ts';
 import { widgetFor, blockedReason, formatValue, stepValue, COLOUR_KEYS, ENUM_LAW, enumWords } from '../settings/settingsLaw.js';   // FT14: the enum's own values are the bar's segments
-import { labelOf, helpOf, INSTEAD, TIER_TEXT } from '../settings/settingsCopy.js';
-import { pageStartNote } from '../settings/page-start-settings.ts';
+import { labelOf, helpOf, INSTEAD, TIER_TEXT, pageStartNote } from '../settings/settingsCopy.js';
 import {
   effectiveSettings, setValue, saveSettings, resetToDefaults, tierOf, DEFAULTS, defaultOf,
 } from '../../systems/settings/settings.js';

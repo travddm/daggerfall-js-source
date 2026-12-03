@@ -336,3 +336,5 @@ export const TIER_TEXT = Object.freeze({
   stored: 'Your choice is saved but has no effect yet.',
   unavailable: "This can't be changed here.",
 });
+// A live key read once at the start says so instead of its tier's line.
+export { pageStartNote } from './page-start-settings.ts';
