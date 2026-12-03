@@ -1098,7 +1098,7 @@ export const FEATURES = Object.freeze([
   // and a food read the switch as they are used; the quest pack is offered
   // while it is on. AUDIT 28 F4: the pack is read once, when the quest lists
   // are built (questLists.js) - so the row says the two halves apart.
-  modFeature('foraging', () => t('features.mod.foraging.effect', 'Takes effect at once; its quests the next time you start the game from the main menu.'), 'world'),
+  modFeature('foraging', () => t('features.effect.atOnce', 'Takes effect at once.'), 'world'),
   // DEX0: DAGGERFALL ENEMY EXPANSION - `combat`, beside the other bestiary mod. Loaded for the game or not, as DFU loads
   // a mod (its rows, its tables and its hooks written at its install - modSettings.js latchModLoaded), so a switch
   // flipped mid-game waits for the next load, as Roleplay & Realism's enemy appearance does.

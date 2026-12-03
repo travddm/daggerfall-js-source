@@ -1555,7 +1555,6 @@ features.mod.climatesCalories.note,"Hunger, thirst, sleep and the weather come i
 features.mod.climatesCalories.tempHud,"Temperature on the HUD"
 features.mod.diverseWeapons.effect,"Takes effect when a weapon is next drawn."
 features.mod.eyeOfTheBeholder.effect,"Takes effect at once. Scroll out to leave first person."
-features.mod.foraging.effect,"Takes effect at once; its quests the next time you start the game from the main menu."
 features.mod.immersiveTravel.effect,"Takes effect the next time you start the game from the main menu. Fares and rules change at the next map."
 features.mod.physicalItems.effect,"Takes effect at once; a size change applies to items that drop after it."
 features.mod.projectLegacy.effect,"Takes effect at once; a family keeps the model it was founded with."

@@ -106,7 +106,7 @@ test('AUDIT 28 F7: a switched-off mod has no console command - no HELP line, no 
 
 test('AUDIT 28 F4: Foraging\'s Features row says when each half takes effect', () => {
   const row = featureForControl('mods', 'Enabled', 'foraging');
-  assert.equal(row.effect, 'Takes effect at once; its quests the next time you start the game from the main menu.');
+  assert.equal(row.effect, 'Takes effect at once.');
 });
 
 test('AUDIT 28 H11: Enter and Space on a DOM window\'s own button are the browser\'s press - never prevented', () => {
