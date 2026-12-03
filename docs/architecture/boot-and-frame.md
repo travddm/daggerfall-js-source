@@ -81,7 +81,9 @@ variable in its scope, and the modules it wires read that state through closures
    location index, the boot start (`createBootStart`, `src/scenes/bootStartHost.js`) and the sky
    (`createSkyController`, `src/scenes/shared.js`).
 2. The streaming terrain: `BuiltPixels` and `StreamingWorldState`. The world is streamed by map pixel; each built pixel
-   holds its terrain, models, flats and colliders.
+   holds its terrain, models, flats and colliders. The grid's radius follows the Land view distance row while the
+   world runs (`src/world/live-land-view.ts`): a shorter view tears the far pixels down at once, and a longer one
+   queues the new pixels, which stream in as after a pixel crossing.
 3. Camera (`cam`, `LookFilter`, `CameraRecoiler`) and the player motor (`PlayerMotor`, `src/player/`).
 4. UI: the HUD, town talk, the weapon rig and the windows.
 5. Host modules, for example `createGatherHost` (`src/scenes/gatherHost.js`).
