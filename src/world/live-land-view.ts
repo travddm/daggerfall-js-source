@@ -33,7 +33,7 @@ export interface LandViewHost {
   tearDown(px: number, py: number): void;
   /** The place cache's size per kind (scenes/dataPipeline.js keepPlaces). */
   keepPlaces(kind: string, count: number): void;
-  /** Runs after the grid moved, for the host's own holders of the radius (the haze, World of Daggerfall's slots). */
+  /** Runs after the grid moved, for the host's own holders of the radius (the haze, a mod's terrain slots). */
   resized(distance: number): void;
 }
 
