@@ -158,7 +158,8 @@ A texture mod has no code, only DFU's asset-injection names packed into a bundle
   textureReplacement.js` holds the naming and the texture tiers; only the `Albedo` and `Mask` maps are used.
 - Load order follows DFU's `ModManager`: where two mods carry a name, the one loaded last wins, and a mod loads after
   its dependencies. A shipped pack (`systems/vanillaEnhanced/`) registers through the same door; a player's attached
-  copy of the same mod shadows it.
+  copy of the same mod shadows it. The snow ground of the enhanced weather lane departs from this for its winter tiles
+  ([time-and-weather.md](../systems/time-and-weather.md#enhanced-lane)).
 - Every picture from a bundle or PNG is top row first and must be converted once to the port's texel order
   (`formats/color32Order.js`, see [arena2-readers.md](arena2-readers.md)).
 - Loose replacement textures and music (picked folders) use the same naming, through `textureReplacement.js` and
