@@ -1435,6 +1435,7 @@ features.dungeonWallStyle.note,"Which textures dungeon walls use: Classic, the r
 features.dungeonWallStyle.title,"Dungeon Wall Style"
 features.effect.atOnce,"Takes effect at once."
 features.effect.farmsInSight,"Takes effect at once. Farms in sight change within a few seconds."
+features.effect.landInSight,"Takes effect at once. The land in sight changes within a few seconds. Online it is always on."
 features.effect.nextDungeon,"Takes effect on the next dungeon you enter."
 features.effect.nextMap,"Takes effect the next time a map is opened."
 features.effect.nextStart,"Takes effect the next time you start the game from the main menu."

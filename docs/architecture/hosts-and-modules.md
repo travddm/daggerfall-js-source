@@ -125,6 +125,12 @@ store. A host that applies a setting while the game runs compares the number onc
 value of its key, and a write of another key reads as no change. A setting of Daggerfall Unity's store publishes its
 changes instead (`onSettingChange` in `settings.js`).
 
+A setting that a pixel reads as it builds applies by building the standing pixels again behind their view
+(`swap.rebuild`, `src/scenes/swapBehind.js`). `src/scenes/live-town-looks.js` does that for the town looks and the
+living world. `src/scenes/live-world-switches.js` does it offline for Real forests, Clear roadsides, Blended climates
+and Lands of Tamriel, and hands each build one value of each switch for its whole length. Online the room sets those
+four, so they keep the values the world mounted with.
+
 The UI skin (`enhanced` or `classic`) is `src/systems/uiSkin.js` (`isEnhanced()`). Many enhanced visual features
 require the enhanced skin and their own preference.
 
