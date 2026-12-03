@@ -371,3 +371,24 @@ function grainAt(uFlora, xz, fw) {
   const fns = glslFunctions(src, { uFlora, uXz: xz, uFloraUnused: 0 });
   return fns.run();
 }
+
+test('the Lands of Tamriel row read live: a turn moves the book\'s version and its value, and the far ring built before it is owed a build', () => {
+  let landsOn = true;
+  const book = createFloraArt({ read: () => null, lands: () => landsOn });
+  assert.equal(book.lands, true);
+  const before = book.version;
+  assert.equal(book.version, before, 'no turn, no move');
+  landsOn = false;
+  assert.equal(book.version, before + 1);
+  assert.equal(book.lands, false);
+  assert.equal(createFloraArt({ read: () => null, lands: true }).lands, true, 'a plain value still works');
+
+  const W = 200, H = 200, inputs = { heightBytes: new Uint8Array(W * H).fill(40), mapWidth: W, mapHeight: H, climateAt: () => 231, baseX: 100, baseY: 100, relief: false };
+  let ringLands = true;
+  const ring = new FarRingRenderer(fakeGl().gl, { mid: { midRing: () => new Promise(() => {}) }, lands: () => ringLands });
+  ring.build(inputs, 100, 100, FLORA_MIN_LAND_VIEW, null);
+  assert.equal(ring.needsRebuild(100, 100), false, 'built with the row as it stands');
+  ringLands = false;
+  assert.equal(ring.needsRebuild(100, 100), true, 'the ring\'s own book follows the row it was handed');
+  ring.dispose();
+});

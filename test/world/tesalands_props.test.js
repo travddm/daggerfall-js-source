@@ -407,9 +407,7 @@ test('TESA-LANDS THE WIRING: the kernel lays the landmarks past the Bay and keep
   assert.match(pb, /\n\s+if \(landStood\) coverItems\.push\(\.\.\.landStood\.bodies\);/);
   assert.match(pb, /landProps: landStood\?\.set \?\? null,/);
   const th = read('src/scenes/treesHost.js');
-  assert.match(th, /const landProps = landsOn \? createLandPropsHost\(\{ renderer, breathe \}\) : null;/);
-  assert.match(th, /landsOn = tamrielLandsOn\(\) \}\)/);
-  assert.match(th, /landProps\?\.frame\(pixels, eye, planes\);[^\n]*\n\s+if \(!lowPolyTrees && !jungleDoor\) return;/);
+  assert.match(th, /landPropsNow\(\)\?\.frame\(pixels, eye, planes\);[^\n]*\n\s+if \(!lowPolyTrees && !jungleDoor\) return;/);
   const tn = read('src/world/terrain/terrainNature.js');
   assert.match(tn, /owners: \(ti\) => nine\[ownerOf\(ti\)\]\?\.props \?\? null,/);
   // THE FOUR HOSTS: the world host names no landmark; the others stand none

@@ -357,6 +357,7 @@ export class FarTreesBand {
     this.builtBits = new Int32Array(BAND_BUILT_WORDS);   // FLORA-GROUND: the drawn base's built slots
     this._builtKey = '';
     this._groundEpoch = source?.groundEpoch ?? 0;   // FLORA-GROUND: the ground the kept trees were laid on
+    this._landsKept = null;   // the Lands of Tamriel row the kept trees were laid by; null until the first frame
     /** @type {Map<string, { px: number, py: number, archive: number, trees: Float32Array, arts: string[] }>} */ this.kept = new Map();   // TESA-LANDS: `arts` the Tree pictures its trees are ("archive,record")
     this.layers = new Map();   // "archive,record" -> layer
     this.sides = new Float32Array(TREE_LAYERS);
@@ -395,6 +396,7 @@ export class FarTreesBand {
   frame({ curX, curY, radius, built, climateOf, forests, landform, lands = false, work }) {
     this._builtNow(built);   // FLORA-GROUND: a pixel built since the last crossing stands its band trees down at once
     this._groundNow();   // FLORA-GROUND: the ground moved - every kept pixel's trees laid again on it
+    this._landsNow(lands);
     const key = `${curX},${curY},${radius}`;
     if (key !== this._setKey) { this._setKey = key; this._want = this.pixelsFor(curX, curY, radius, built); this._wantAt = [curX, curY]; this._failed = false; this._unfull(); }
     const missing = this._want.filter(([x, y]) => !this.kept.has(`${x},${y}`));
@@ -429,6 +431,21 @@ export class FarTreesBand {
     const epoch = this.source?.groundEpoch ?? 0;
     if (epoch === this._groundEpoch) return;
     this._groundEpoch = epoch;
+    this.kept.clear();
+    this._gen = (this._gen ?? 0) + 1;
+    this._asking = false;
+    this._failed = false;
+    this._laidKey = '';
+  }
+
+  /** A turn of the Lands of Tamriel row changes the trees past the Bay, so every kept pixel is let go and asked again.
+   *  The drawn buffer stands until the new answers are laid, as it does for a ground that moved. */
+  _landsNow(lands) {
+    const on = !!lands;
+    if (this._landsKept === on) return;
+    const first = this._landsKept === null;
+    this._landsKept = on;
+    if (first) return;
     this.kept.clear();
     this._gen = (this._gen ?? 0) + 1;
     this._asking = false;

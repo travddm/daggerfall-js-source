@@ -1,15 +1,17 @@
 // @ts-check
-// Two town looks a player can change while the game runs: the open city gates and the windmills. A pixel reads both
-// as it builds (world/city/cityGate.js gateMeshIds, the layout's windmills option in scenes/pixelBuild.js), so a change
+// Three town looks a player can change while the game runs: the open city gates, the windmills and the living world's
+// townsfolk. A pixel reads each as it builds (world/city/cityGate.js gateMeshIds, the layout's windmills option and the
+// town's population in scenes/pixelBuild.js), so a change
 // rebuilds each standing town pixel that shows it, behind the view that stands (scenes/swapBehind.js). A pixel still
 // building when the setting moved may have read the old value, so it is built again once it stands. Daggerfall Unity
-// sets both before play; applying them live adds to it and changes no rule.
+// sets the first two before play and has no living world; applying them live adds to it and changes no rule.
 import { getPref, prefsGeneration } from '../systems/uiPrefs.js';
 import { WINDMILLS_KEY } from '../systems/features.js';
 import { WINDMILL_MODEL_ID } from '../world/rmbLayout.js';
+import { LIVING_WORLD_KEY, livingWorldOn } from '../systems/livingWorld/livingSwitch.js';
 
 /**
- * @typedef {{ px: number, py: number, cityGates?: unknown[], locBlocks?: Array<{ layout?: any }> | null }} BuiltPixel
+ * @typedef {{ px: number, py: number, cityGates?: unknown[], locBlocks?: Array<{ layout?: any }> | null, population?: unknown }} BuiltPixel
  * @typedef {object} TownLookRow
  * @property {string} key the preference
  * @property {() => boolean} read its value as a build reads it
@@ -32,10 +34,15 @@ export const holdsMill = (pixel) =>
     return (layout?.models ?? []).some((model) => model.modelIdNum === WINDMILL_MODEL_ID);
   });
 
+/** A pixel that stands a town's people: the living world's residents or the classic walkers, whichever it was built
+ *  with. @param {BuiltPixel} pixel */
+export const holdsTownsfolk = (pixel) => pixel.population != null;
+
 /** @type {readonly TownLookRow[]} */
 export const TOWN_LOOK_ROWS = Object.freeze([
   Object.freeze({ key: 'gateFloorHidden', read: () => getPref('gateFloorHidden') !== false, shows: holdsCityGate }),
   Object.freeze({ key: WINDMILLS_KEY, read: () => !!getPref(WINDMILLS_KEY), shows: holdsMill }),
+  Object.freeze({ key: LIVING_WORLD_KEY, read: livingWorldOn, shows: holdsTownsfolk }),
 ]);
 
 /**

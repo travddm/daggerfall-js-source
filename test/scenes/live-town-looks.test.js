@@ -5,6 +5,7 @@ import { createSwapBehind } from '../../src/scenes/swapBehind.js';
 import { WINDMILL_MODEL_ID } from '../../src/world/rmbLayout.js';
 import { WINDMILLS_KEY } from '../../src/systems/features.js';
 import { setPref, _resetForTests as forgetPrefs } from '../../src/systems/uiPrefs.js';
+import { setUiSkin, uiSkin } from '../../src/systems/uiSkin.js';
 
 const gateTown = { px: 10, py: 10, cityGates: [{}], locBlocks: [{ layout: { windmills: [], models: [] } }] };
 const farm = { px: 11, py: 10, cityGates: [], locBlocks: [{ layout: { windmills: [{}], models: [] } }] };
@@ -90,4 +91,20 @@ test('a town block that places the mill model in its own records counts as a mil
   };
   assert.equal(holdsMill(townMod), true);
   assert.equal(holdsMill(wilds), false);
+});
+
+test('the living world turned off rebuilds the towns that stand people, and leaves the rest', () => {
+  const skin = uiSkin();
+  forgetPrefs();
+  setUiSkin('enhanced');
+  try {
+    const peopled = { px: 13, py: 10, cityGates: [], locBlocks: null, population: {} };
+    const world = streamedWorld([peopled, wilds]);
+    setPref('livingWorld', false);
+    assert.equal(world.looks.frame(), 1);
+    assert.deepEqual(world.queued(), ['13,10']);
+  } finally {
+    setUiSkin(skin);
+    forgetPrefs();
+  }
 });
