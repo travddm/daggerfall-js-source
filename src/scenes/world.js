@@ -1165,7 +1165,7 @@ import { createTravelViewDungeons } from './travelViewDungeonsHost.js';   // HOS
 import { createMapPlaces } from './mapPlacesHost.js';   // HOST-SPLIT
 import { createCsaMap } from './csaMapHost.js';   // HOST-SPLIT
 import { createSnowGround } from './snowGround.js';   // HOST-SPLIT
-import { createLandformSites } from './landformSitesHost.js';   // BAY-LEFT-GROUND (D1): the landforms' sites past the Bay
+import { createLandformSites } from './landformSitesHost.js'; import { createLiveTownLooks } from './live-town-looks.js';   // the landforms' sites past the Bay; the town looks a player changes live
 import { createGroundFrame } from './groundFrameHost.js';   // HOST-SPLIT
 import { createHarbourHost } from './harbourHost.js';   // HOST-SPLIT
 
@@ -1844,7 +1844,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   // BAY-LEFT-GROUND (D1, "BAY-LEFT-GROUND"): THE LANDFORMS' SITES PAST THE BAY - the places
   // past the Bay every client stands alike as a second table by the world's key, handed to both kernels now and made
   // again on the frame as the places move (scenes/landformSitesHost.js)
-  const beyondSites = createLandformSites({ terrainGen, landform, arena: _arenaTemplates, capitals: !!_capitalBase, get built() { return built; }, get inFlight() { return inFlight; }, swap });
+  const beyondSites = createLandformSites({ terrainGen, landform, arena: _arenaTemplates, capitals: !!_capitalBase, get built() { return built; }, get inFlight() { return inFlight; }, swap }); const townLooks = createLiveTownLooks({ get built() { return built; }, get inFlight() { return inFlight; }, swap });
   _classicRows = null;   // read, let go
   // HUB1: every region's main city, one answer on every client (systems/region/regionHubs.js) - read online alone
   const regionHubs = pickRegionHubs(_hubRows, { regionNameOf: (r) => maps.getRegionName(r) });
@@ -30590,7 +30590,7 @@ const _pixelOrder = [];   // NEAR-FIRST: the frame's pixel walk, nearest first -
     if (_tamrielRoads) _tamrielRoads.frame(state.current);   // TESA14: the roads past the Bay, as the places that stand move
     if (_arenaTemplates && !building) sweepArenaPixels();   // TESA2: Arena's places landed or changed - their pixels, the same way
     if (_capitalBase && !building) sweepCapitalPixels();   // TESA10: the fit or the land moved - the capitals' pixels, the same way
-    if (!building) beyondSites.refresh();   // BAY-LEFT-GROUND (D1): the places past the Bay moved - their sites, and the pixels they reach built again
+    if (!building) { beyondSites.refresh(); townLooks.frame(); }   // the places past the Bay moved, or a town look changed: the pixels they reach built again
     if (_arenaRoadsStale.size && !building) sweepArenaRoads();   // TESA4: and their roads
     if (seasonsActive) seasons.tick();   // SIB1: RefreshSeasonAfterLoad's second half, the frame after a load
     refreshHomeLooks();   // HOME-LOOK: a look landed or changed repaints the home where it stands
