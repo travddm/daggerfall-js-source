@@ -65,7 +65,11 @@ function deleteTarget(gl, target) {
 export function resizeCloudTargets(clouds, tier, viewport) {
   const gl = clouds.gl;
   const oldMap = clouds.map;
-  const map = createRenderTarget(gl, tier.width, tier.height, { filter: 'LINEAR', wrapS: 'REPEAT', wrapT: 'CLAMP_TO_EDGE' });
+  const map = createRenderTarget(gl, tier.width, tier.height, {
+    filter: 'LINEAR',
+    wrapS: 'REPEAT',
+    wrapT: 'CLAMP_TO_EDGE',
+  });
   if (clouds.sweeps > 0) {
     withTarget(gl, map, viewport, () => {});
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, oldMap.fbo);

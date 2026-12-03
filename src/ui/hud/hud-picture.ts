@@ -47,7 +47,8 @@ export async function loadHudPicture(
 }
 
 /** The compass filter as a sampler word. */
-const guiFilterWord = (): 'nearest' | 'linear' => samplerFilterWord(parseWorldFilterMode(getString('GUI', 'GUIFilterMode')));
+const guiFilterWord = (): 'nearest' | 'linear' =>
+  samplerFilterWord(parseWorldFilterMode(getString('GUI', 'GUIFilterMode')));
 
 /** DFU's HUDCompass samples its two pictures with GUI/GUIFilterMode, Point by default; the bars keep Point. */
 export function compassPictureOptions(): HudPictureOptions {
