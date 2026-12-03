@@ -113,7 +113,7 @@ test('CSA-A: the switch has its Features row, its credit and its online lane - a
   assert.ok(row, 'a Features row');
   assert.equal(row.group, 'world');
   assert.equal(row.title, 'Come Sail Away by RedRoryOTheGlen');
-  assert.equal(row.effect, 'Takes effect when the game next loads.', 'the templates merge at load');
+  assert.equal(row.effect, 'Takes effect the next time you start the game from the main menu.', 'the templates merge at load');
   assert.deepEqual([...MOD_CURATED[V]], ['SailingAssist.AutoTrimming', 'WindDirectionWidget.Enable', 'Waves.Enable', 'Audio.SoundVolume'], 'the four a player reaches for first');
   const credit = CREDITS.mods.find((m) => m.vendor?.includes(V));
   assert.ok(credit, 'a credit');

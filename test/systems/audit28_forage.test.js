@@ -13,6 +13,7 @@ import { consoleCommands, hasConsoleCommand, executeConsoleCommand } from '../..
 import { installForaging, _resetForagingInstall } from '../../src/systems/foraging/foragingInstall.js';
 import { FORAGING_COMMAND } from '../../src/systems/foraging/foragingLaw.js';
 import { setModSetting, _resetModSettings } from '../../src/systems/modSettings.js';
+import { featureForControl } from '../../src/systems/features.js';
 import { isDomControlTarget } from '../../src/ui/input.js';
 import { createBountyHost } from '../../src/scenes/bountyHost.js';
 
@@ -104,7 +105,8 @@ test('AUDIT 28 F7: a switched-off mod has no console command - no HELP line, no 
 });
 
 test('AUDIT 28 F4: Foraging\'s Features row says when each half takes effect', () => {
-  assert.match(src('src/systems/features.js'), /modFeature\('foraging', \(\) => t\('features\.mod\.foraging\.effect', 'Takes effect at once; its quests when the game next loads\.'\), 'world'\)/);
+  const row = featureForControl('mods', 'Enabled', 'foraging');
+  assert.equal(row.effect, 'Takes effect at once; its quests the next time you start the game from the main menu.');
 });
 
 test('AUDIT 28 H11: Enter and Space on a DOM window\'s own button are the browser\'s press - never prevented', () => {

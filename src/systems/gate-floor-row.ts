@@ -15,7 +15,7 @@ export const GATE_FLOOR_ROW = Object.freeze({
     );
   },
   get effect() {
-    return t('features.effect.worldLoads', 'Takes effect when the world next loads.');
+    return t('features.effect.townLoads', 'Takes effect when a town next loads.');
   },
   kinds: Object.freeze(['enhanced']),
   control: Object.freeze({ store: 'prefs', key: 'gateFloorHidden', initial: true, online: 'player' }),
