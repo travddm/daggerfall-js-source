@@ -32,7 +32,7 @@ export const holdsMill = (pixel) =>
     return (layout?.models ?? []).some((model) => model.modelIdNum === WINDMILL_MODEL_ID);
   });
 
-/** @type {TownLookRow[]} */
+/** @type {readonly TownLookRow[]} */
 export const TOWN_LOOK_ROWS = Object.freeze([
   Object.freeze({ key: 'gateFloorHidden', read: () => getPref('gateFloorHidden') !== false, shows: holdsCityGate }),
   Object.freeze({ key: WINDMILLS_KEY, read: () => !!getPref(WINDMILLS_KEY), shows: holdsMill }),
