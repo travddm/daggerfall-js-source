@@ -345,6 +345,7 @@ export class PrecipitationRenderer {
      *  own snow (the lab's flakes). */
     this.pixelSnow = null;
     this.pixelTex = null;
+    this.pixelTexAsked = false;
     this.pixelProgram = null;
     if (opts.pixelSnow) {
       this.setPixelSnow(opts.pixelSnow);
@@ -486,7 +487,9 @@ export class PrecipitationRenderer {
    *  in its own time; until it lands the lab's own flakes draw. */
   setPixelSnow(cfg) {
     this.pixelSnow = cfg;
-    if (!cfg?.textureUrl || typeof Image === 'undefined') return;
+    // the settings window can hand new sizes or turn it off and on while the game runs: the texture is asked once
+    if (!cfg?.textureUrl || this.pixelTexAsked || typeof Image === 'undefined') return;
+    this.pixelTexAsked = true;
     const img = new Image();
     img.onload = () => {
       const gl = this.gl;

@@ -36,7 +36,7 @@ import { DynamicSkiesRenderer } from '../render/dynamicSkiesRenderer.js';   // D
 import { DynamicSkies } from '../systems/dynamicSkies/dynamicSkiesRuntime.js';   // DS1: BLBSkybox's instance
 import { MAX_DELTA_SECONDS } from '../systems/dynamicSkies/dynamicSkies.js';   // Time.maximumDeltaTime, the mod's frame clamp
 import { dynamicSkiesAssets, loadDynamicSkiesTexture, dynamicSkiesTextureUrl, DYNAMIC_SKIES_TEXTURES } from '../systems/dynamicSkies/dynamicSkiesAssets.js';   // DS1: the vendored files
-import { modSetting, modSettingsOf } from '../systems/modSettings.js';   // DS1: the mod's own switches
+import { modSetting, modSettingsOf } from '../systems/modSettings.js'; import { createLiveSkyDials } from './live-sky-dials.js';   // the mod's own switches, and its dials followed live
 import { weatherSunlightScale } from '../world/weather.js';   // DS1: WeatherManager's ScaleFactor, for the skybox's _LightColor0
 import { airLight, airColor, litFog, nightFogOn } from '../systems/weather/nightFog.js';   // NIGHT-FOG: the fog lit by the land's own light
 import { seasonValue, SEASONS, dateFromClassicMinutes } from '../systems/gameDate.js';   // DS1: the winter arm of that scale
@@ -273,7 +273,7 @@ export function createSkyController(gl, params) {
   // moves. The port gives it ES1e's ordered dither; `?bands=raw` is the
   // door back to the mod's raw ceil, bug for bug.
   if (dynamicSky) dynamicSky.bandDither = params.get('bands') !== 'raw';
-  const dynamic = dynamicOn ? new DynamicSkies(dynamicSkiesAssets(), modSettingsOf('dynamic-skies')) : null;   // no clock here: the first use() is Init's WorldTime.Now, and its tick runs ChangeLunarPhases first
+  const dynamic = dynamicOn ? new DynamicSkies(dynamicSkiesAssets(), modSettingsOf('dynamic-skies')) : null; const skyDials = createLiveSkyDials({ sky: dynamic, readDials: () => modSettingsOf('dynamic-skies') });   // no clock here: the first use() is Init's WorldTime.Now, and its tick runs ChangeLunarPhases first
   let brassW = 0;   // SD19: the brass air's weight this frame (setBrass) - 0 is none, and nothing below changes
   let dreadW = 0;   // EVENT1: the live event's weight this frame (setDread) - 0 is no event, and nothing below changes
   let dreadGlow = 0;   // EVENT1: and the red strikes' glow in the cloud deck this frame (the composite's flash, beside the storm's)
@@ -415,7 +415,7 @@ export function createSkyController(gl, params) {
     /** DS1: WeatherManager's five fog settings as the mod installed
      *  them (ProcessFogSetting) - fogForWeather's table - and undefined
      *  under any other sky, which is DFU's own table. */
-    fogSettings: dynamic?.fogSettings,
+    get fogSettings() { return dynamic?.fogSettings; },
     /** DS1: the world's fog colour this frame. Under the mod it is the
      *  mod's own RenderSettings.fogColor (setFogColor: the preset's day
      *  colour toward black on the sun's height, every real second -
@@ -488,7 +488,7 @@ export function createSkyController(gl, params) {
     },
     /** DS1: the pixel-snow replacement (InitSnow) when the mod's switch
      *  is on: the two viewport-fraction sizes and the PixelSnow texture. */
-    pixelSnow: dynamic?.pixelSnow ? { ...dynamic.pixelSnow, textureUrl: dynamicSkiesTextureUrl('PixelSnow') } : null,
+    get pixelSnow() { return dynamic?.pixelSnow ? { ...dynamic.pixelSnow, textureUrl: dynamicSkiesTextureUrl('PixelSnow') } : null; }, onPixelSnow: skyDials.onPixelSnow,
     /** GR3: THE CLOUD
      *  SHADOW DECK, off the dome. EE5 publishes `cloudShadow` on the
      *  EnhancedSkyRenderer - cover, softness, WIND, time - "from the
@@ -586,7 +586,7 @@ export function createSkyController(gl, params) {
      *  and the classic clock too (`extra`), for the clouds and the moons;
      *  it is synchronous - numbers into uniforms, nothing to load. */
     use(skyIndex, minuteOfDay, showNightSky = true, extra = null) {
-      lastUse.index = skyIndex; lastUse.night = showNightSky; lastUse.extra = extra;   // KETCH-LOOK KL1: what retime takes again
+      lastUse.index = skyIndex; lastUse.night = showNightSky; lastUse.extra = extra; skyDials.follow();   // what retime takes again; the mod's dials, read again when they changed
       airAt.minute = minuteOfDay; airAt.sun = extra?.sun ?? 1;   // NIGHT-FOG: the air's hour and the weather's sunlight scale (the host's one, AUDIT 61)
       if (enhancedSky || dynamic) {
         const now = (typeof performance !== 'undefined' ? performance.now() : 0);

@@ -2550,7 +2550,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   // EVERY frame that rain, storm or snow drew, one step above the pass
   // EV2 swept for exactly this class of per-frame garbage.
   const precipOpts = { enhanced: sky.enhanced, countCap: Number(params.get('rain')) || null };
-  if (sky.pixelSnow) precipOpts.pixelSnow = sky.pixelSnow;   // DS1: Dynamic Skies' InitSnow - the pixel snow replacement, when its switch is on
+  precipOpts.pixelSnow = sky.pixelSnow; sky.onPixelSnow?.(() => { precipOpts.pixelSnow = sky.pixelSnow; precip?.setPixelSnow(precipOpts.pixelSnow); });   // DS1: Dynamic Skies' InitSnow - the pixel snow replacement, when its switch is on, followed live
   let precip = precipMode && !isDryFall(precipMode) ? new PrecipitationRenderer(renderer.gl, precipOpts) : null;   // ASHFALL1's audit: a dry fall at boot builds no rain program either
   const wxEye32 = new Float32Array(3);   // RAIN-LEAK: the falling weather's eye, filled each frame - never a fresh array a frame
   // PERF-WARM: the renderer's on-demand programs, and the rain's whole
@@ -2688,7 +2688,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   // screen at the last cut. The classic path takes `weatherTerms()`
   // whole, every frame: the row's own numbers, untouched.
   const weatherFront = createWeatherFront({ seed: Number(params.get('wseed')) || 7 });
-  const weatherTerms = (snowShare = null) => phaseTerms({ sun: weatherSun, dim: LAB_DIM[weather] ?? 1, fog: weatherFog }, weather, (w) => ({ sun: weatherSunlightScale(w, season === SEASON.Winter), dim: LAB_DIM[w] ?? 1, fog: weatherFogRow(w) }), snowShare);   // PRECIP1 (AUDIT PRECIP FALL-3): on the law's lane the deck's light and the fall's fog at its snow share
+  const weatherTerms = (snowShare = null) => phaseTerms({ sun: weatherSun, dim: LAB_DIM[weather] ?? 1, fog: sky.dynamic ? weatherFogRow(weather) : weatherFog }, weather, (w) => ({ sun: weatherSunlightScale(w, season === SEASON.Winter), dim: LAB_DIM[w] ?? 1, fog: weatherFogRow(w) }), snowShare);   // PRECIP1 (AUDIT PRECIP FALL-3): on the law's lane the deck's light and the fall's fog at its snow share
   const FALL_LIGHT = Object.freeze({ sun: weatherSunlightScale('overcast', false), dim: LAB_DIM.overcast });   // RAIN-SPRINKLE: what a sprinkle's sky lights like - an overcast one's
   let wxNow = weatherTerms();
   let wxFrom = wxNow;
