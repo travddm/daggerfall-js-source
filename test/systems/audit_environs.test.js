@@ -275,6 +275,43 @@ test('AUDIT ENVIRONS G6: the blanket\'s tiles are culled to the frame\'s frustum
   assert.ok(maxY >= rt.snowpack.wildernessDepth + 0.008 - 1e-6 && maxY >= SNOWFALL_BUILT_IN.wildernessMaximumDepth, `its highest with the deepest snow over it: ${maxY}`);
 });
 
+test("Snowfall's snow wears the ground pack's own picture at the ground's tile size where one is set, and the mod's albedo at its own size where none is", () => {
+  const gl = new Proxy({}, { get: (_, k) => {
+    if (typeof k === 'string' && k.startsWith('create')) return () => ({ id: Math.random() });
+    if (typeof k === 'string' && k.toUpperCase() === k) return 1;
+    return () => {};
+  } });
+  const draws = [];
+  const renderer = { endUiRun() {}, markForeignPass() {}, drawSnow: (_mesh, u, tex) => draws.push({ albedo: tex.albedo, size: u.radius[3] }) };
+  const surface = new SnowfallSurface(gl, renderer);
+  surface.setAlbedo({ width: 64, height: 64 });
+  const modAlbedo = surface.albedo;
+  const rt = new SnowfallRuntime({ world: syntheticWorld({ ring: 1 }), coverage: coverage(), frameBudgetMs: Infinity });
+  walk(rt, { now: 0, sec: 1_000_000, x: 10, z: 10 }, 900, { step: 0 });
+  surface.sync(rt, 1);
+
+  surface.draw(rt);
+  assert.ok(draws.length > 0);
+  assert.ok(draws.every((d) => d.albedo === modAlbedo && d.size === SNOWFALL_BUILT_IN.textureWorldSize), "no pack picture: the mod's albedo every Surface.TextureWorldSize metres");
+
+  const picture = { width: 4, height: 4, colors: new Uint8Array(64).fill(200) };
+  surface.setGroundPicture(picture);
+  const packPicture = surface.groundPicture;
+  assert.ok(packPicture && packPicture !== modAlbedo);
+  surface.setGroundPicture(picture);
+  assert.equal(surface.groundPicture, packPicture, 'the same picture again makes no new texture');
+  draws.length = 0;
+  surface.draw(rt);
+  assert.ok(draws.length > 0);
+  assert.ok(draws.every((d) => d.albedo === packPicture && Math.abs(d.size - 6.4) < 1e-9), 'every tier wears the pack picture, one ground tile across');
+
+  surface.setGroundPicture(null);
+  draws.length = 0;
+  surface.draw(rt);
+  assert.ok(draws.every((d) => d.albedo === modAlbedo && d.size === SNOWFALL_BUILT_IN.textureWorldSize), "back to the mod's albedo and size");
+  surface.dispose();
+});
+
 test('AUDIT ENVIRONS I5: the snow and the wind cost themselves, never the frame - a program that will not build leaves the snow undrawn, a draw or a frame that throws lets it go once; the snow\'s program is built with its surface, not inside the first snowy frame (mutants: the draw unguarded; the frame unguarded; the build at the draw)', async () => {
   const gl = new Proxy({}, { get: (_, k) => {
     if (typeof k === 'string' && k.startsWith('create')) return () => ({ id: Math.random() });

@@ -24,6 +24,7 @@ import { dfmodGroundLayers } from '../systems/dfmodTextures.js';   // GROUND1: a
 import { grassRecordsOf, floorRecordsOf, tileMeanColour } from '../render/labGrass.js';
 import { markPuddleWaterSteps, carryPuddleMaskSteps, stepsBreathing } from '../world/puddleMask.js';   // WATER-PUDDLE: the puddle is the art's
 import { twinKey, twinLayers } from './snowCoverHost.js';   // PRECIP4
+import { keepTwinSnowPicture } from './twin-snow-picture.js';
 import { setExposure, CLASS_RECORDS } from '../world/tamriel/groundDress.js';   // TESA-LANDS: a zone's dress of the set
 import { dressClient } from '../world/tamriel/groundDressClient.js';   // TESA-LANDS (AUDIT): dressed on its own worker
 import { LANDS, parseGroundSetKey } from '../world/tamriel/tamrielLands.js';
@@ -80,7 +81,12 @@ export function createGroundSets({ renderer, getTexture: archiveTexture, labGras
       DRESSED_MEANS.set(groundArchive, own.layers.map(tileMeanColour));
     }
     // The winter half comes from the summer ground's pack where that pack has one, so both halves share one grain.
-    const layers = winter == null ? own.layers : twinLayers(own.layers, (await groundLayersOf(winter, await getTexture(winter), pairedWith)).layers);
+    let layers = own.layers;
+    if (winter != null) {
+      const winterHalf = await groundLayersOf(winter, await getTexture(winter), pairedWith);
+      layers = twinLayers(own.layers, winterHalf.layers);
+      keepTwinSnowPicture(fileOf(groundArchive), own, winterHalf);
+    }
     await stepsBreathing(renderer.uploadTileArraySteps(key, layers), breathe);   // a few layers a breath
     // The grass's colours come off these layers, the ones drawn, and not from a second ask of the mod door, whose cache
     // a mod indexed mid-session empties (another decode, maybe another mod's tiles than these).
