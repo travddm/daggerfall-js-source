@@ -46,7 +46,11 @@ test('the grid resizes like a crossing: the new pixels nearest first, the ones o
   assert.equal(grown.load.length, viewPixelCount(5) - viewPixelCount(3));
   assert.deepEqual(grown.unload, []);
   const rings = grown.load.map((pixel) => ringOf(pixel, state.current));
-  assert.deepEqual(rings, [...rings].sort((a, b) => a - b), 'ring 4 before ring 5');
+  assert.deepEqual(
+    rings,
+    [...rings].sort((a, b) => a - b),
+    'ring 4 before ring 5',
+  );
   assert.equal(state.loaded.size, viewPixelCount(5));
 
   const shrunk = state.resize(2);
@@ -98,7 +102,11 @@ test('a view shrunk and grown again before its builds land owes each pixel once'
     landViewWrite(5);
     world.landView.frame();
     assert.equal(world.state.loaded.size, viewPixelCount(5));
-    assert.equal(world.tornDown.length, viewPixelCount(5) - viewPixelCount(3), 'asked to tear down; the host frees only what stands');
+    assert.equal(
+      world.tornDown.length,
+      viewPixelCount(5) - viewPixelCount(3),
+      'asked to tear down; the host frees only what stands',
+    );
     const owed = new Set(world.queue.filter((pixel) => world.state.loaded.has(keyOf(pixel))).map(keyOf));
     assert.equal(owed.size, viewPixelCount(5), 'every pixel of the grid still owed');
     assert.ok(world.queue.length > queued, 'the outer pixels queued again; the pump builds a key once');
