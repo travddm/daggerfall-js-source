@@ -248,19 +248,26 @@ test('AUDIT ENVIRONS G1 + G3 + G4: the snow\'s GL owes the renderer its seam bef
   surface.dispose();
 });
 
-test('AUDIT ENVIRONS G6: the blanket\'s tiles are culled to the frame\'s frustum by their bounds - the ground\'s span and the deepest snow over it - as each tile\'s renderer is culled in the mod (mutants: the cull ignored; the bounds without the snow; the span unread)', () => {
+/** A snow surface over a GL that answers every call, drawn through `renderer`, with the mod's albedo set and its
+ *  runtime walked until every tier stands (one ring of blanket tiles), uploaded once. */
+function standingSurface(renderer) {
   const gl = new Proxy({}, { get: (_, k) => {
     if (typeof k === 'string' && k.startsWith('create')) return () => ({ id: Math.random() });
     if (typeof k === 'string' && k.toUpperCase() === k) return 1;
     return () => {};
   } });
-  const blanketDraws = [];
-  const renderer = { endUiRun() {}, markForeignPass() {}, drawSnow: (_m, u) => { if (u.flags[1] === 1) blanketDraws.push(u.origin.slice()); } };
   const surface = new SnowfallSurface(gl, renderer);
   surface.setAlbedo({ width: 64, height: 64 });
   const rt = new SnowfallRuntime({ world: syntheticWorld({ ring: 1 }), coverage: coverage(), frameBudgetMs: Infinity });
   walk(rt, { now: 0, sec: 1_000_000, x: 10, z: 10 }, 900, { step: 0 });
   surface.sync(rt, 1);
+  return { surface, rt };
+}
+
+test('AUDIT ENVIRONS G6: the blanket\'s tiles are culled to the frame\'s frustum by their bounds - the ground\'s span and the deepest snow over it - as each tile\'s renderer is culled in the mod (mutants: the cull ignored; the bounds without the snow; the span unread)', () => {
+  const blanketDraws = [];
+  const renderer = { endUiRun() {}, markForeignPass() {}, drawSnow: (_m, u) => { if (u.flags[1] === 1) blanketDraws.push(u.origin.slice()); } };
+  const { surface, rt } = standingSurface(renderer);
   surface.draw(rt);
   const all = blanketDraws.length;
   assert.equal(all, 9, 'every tile of the drawn rings, with no frustum');
@@ -273,6 +280,34 @@ test('AUDIT ENVIRONS G6: the blanket\'s tiles are culled to the frame\'s frustum
   assert.deepEqual([minX, minZ, maxX, maxZ], [0, 0, SIZE, SIZE].map(Math.fround), 'the tile, local to its origin');
   assert.equal(minY, 0, 'the ground\'s lowest');
   assert.ok(maxY >= rt.snowpack.wildernessDepth + 0.008 - 1e-6 && maxY >= SNOWFALL_BUILT_IN.wildernessMaximumDepth, `its highest with the deepest snow over it: ${maxY}`);
+});
+
+test("The snow wears the ground pack's own picture at the ground's tile size where one is set, and the mod's albedo at its own size where none is", () => {
+  const draws = [];
+  const renderer = { endUiRun() {}, markForeignPass() {}, drawSnow: (_mesh, u, tex) => draws.push({ albedo: tex.albedo, size: u.radius[3] }) };
+  const { surface, rt } = standingSurface(renderer);
+  const modAlbedo = surface.albedo;
+
+  surface.draw(rt);
+  assert.ok(draws.length > 0);
+  assert.ok(draws.every((d) => d.albedo === modAlbedo && d.size === SNOWFALL_BUILT_IN.textureWorldSize), "no pack picture: the mod's albedo every Surface.TextureWorldSize metres");
+
+  const picture = { width: 4, height: 4, colors: new Uint8Array(64).fill(200) };
+  surface.setGroundPicture(picture);
+  const packPicture = surface.groundPicture;
+  assert.ok(packPicture && packPicture !== modAlbedo);
+  surface.setGroundPicture(picture);
+  assert.equal(surface.groundPicture, packPicture, 'the same picture again makes no new texture');
+  draws.length = 0;
+  surface.draw(rt);
+  assert.ok(draws.length > 0);
+  assert.ok(draws.every((d) => d.albedo === packPicture && Math.abs(d.size - 6.4) < 1e-9), 'every tier wears the pack picture, one ground tile across');
+
+  surface.setGroundPicture(null);
+  draws.length = 0;
+  surface.draw(rt);
+  assert.ok(draws.every((d) => d.albedo === modAlbedo && d.size === SNOWFALL_BUILT_IN.textureWorldSize), "back to the mod's albedo and size");
+  surface.dispose();
 });
 
 test('AUDIT ENVIRONS I5: the snow and the wind cost themselves, never the frame - a program that will not build leaves the snow undrawn, a draw or a frame that throws lets it go once; the snow\'s program is built with its surface, not inside the first snowy frame (mutants: the draw unguarded; the frame unguarded; the build at the draw)', async () => {

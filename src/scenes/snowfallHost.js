@@ -19,6 +19,7 @@ import { curveField, CURVE_DIM, TRACK_HALF } from '../world/road/roadCurves.js';
 import { WORLD_PIXEL_SPAN } from '../world/worldWide/worldGrid.js';   // BAY-LEFT-GROUND: the world's grid, the box's clamp
 import { SnowfallRuntime } from '../systems/snowfallRuntime.js';
 import { SnowfallSurface } from '../render/snowfallSurface.js';
+import { twinSnowPictureOfClimate } from './twin-snow-picture.js';
 import { getWorldClimateSettings, worldCoordToMapPixel } from '../formats/mapsFile.js';
 import { getLocationTerrainTileOrigin } from '../world/terrain/terrainTiles.js';
 import { weatherFlags } from '../world/weather.js';   // WeatherManager.IsSnowing, from its one home
@@ -277,7 +278,7 @@ export function createSnowfallHost({ gl = null, renderer = null, enhanced = fals
     // the GPU's share outdoors alone, where the hosts call this before their world frame opens (beginFrame forgets
     // every shadow of the renderer's an upload could move); indoors nothing is drawn, and the uploads wait for the door -
     // TV-SNOW: and under the Overworld, for the view to come down (what changed meanwhile stays marked, and goes up then)
-    if (!inside && !overworld) surface?.sync(runtime, f.now);
+    if (!inside && !overworld) surface?.sync(runtime, f.now, twinSnowPictureOfClimate(ci));
     if (f.now >= nextPrune) {   // a map pixel left far behind can no longer be replaced: its last tile let go
       nextPrune = f.now + 5;
       const near = new Set(world.terrainsNear(Math.max(4, (world.terrainDistance ?? 3) + 1)).map((t) => `${t.mapX},${t.mapY}`));

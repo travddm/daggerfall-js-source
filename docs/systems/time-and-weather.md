@@ -178,6 +178,10 @@ preference:
   snow from the winter ground (`winterGroundSnowless`), for a winter array of another depth, and for a summer half
   built before the packs were ready (`makeSet` in `groundSets.js`). With the default packs, the winter tiles under snow
   are the summer pack's, not the 64-texel winter records of the pack loaded after it.
+- Snowfall's snow over that ground takes the same pack's winter grass record as its picture, at the ground's tile size
+  ([sky-weather-water.md](../rendering/sky-weather-water.md)). The picture comes from the twin that was uploaded, so a
+  ground built from Daggerfall's own records keeps the mod's 64-texel snow. It follows the player's climate: where the
+  snow crosses into a neighbouring climate's ground, it keeps the player's climate's picture.
 - An all-64-texel ground stays reachable: Classic on the Texture Overhaul card, or the summer pack switched off. Off the
   snow ground (`?snowground=off`, or Enhanced environments off) the whole ground swaps to the winter set by Daggerfall
   Unity's own lookup, as Daggerfall Unity does, so the winter pack loaded last dresses it.

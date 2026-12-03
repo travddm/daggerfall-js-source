@@ -87,6 +87,10 @@ The lab page `labs/water.html` (`src/tools/waterLab.js`) draws the water pass al
   (`snowCoverAt`) for grass and footsteps; keep the two in step.
 - **Snowfall surface.** The Snowfall mod's dynamic snow (`src/render/snowfallGlsl.js`, `src/render/snowfallSurface.js`)
   is drawn through `renderer.drawSnow` with the mod's albedo and masks. It is owned by `src/scenes/snowfallHost.js`.
+  Where one pack dresses both halves of the player's snow-ground twin at one size, the snow wears that twin's winter
+  grass record in place of the mod's 64-texel albedo, tiled at the ground's 6.4 m tile and not at the mod's
+  Surface.TextureWorldSize (`src/scenes/twin-snow-picture.js`), so the snow has the ground's texel size. Daggerfall
+  Unity with Snowfall keeps the mod's albedo over any ground.
   It leaves core with the Snowfall mod (decisions 77 and 99); its look stays reachable by loading the mod (decision
   104).
 

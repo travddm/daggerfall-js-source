@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGroundSets } from '../../src/scenes/groundSets.js';
 import { twinKey } from '../../src/scenes/snowCoverHost.js';
+import { SNOW_PICTURE_RECORD, twinSnowPicture, _resetTwinSnowPictures } from '../../src/scenes/twin-snow-picture.js';
 import {
   DFMOD_OFF_PREF,
   DFMOD_SHIPPED_PREF,
@@ -96,6 +97,7 @@ function shipped(mod) {
 /** The door with only `mods` registered, in their load order. */
 function useMods(...mods) {
   _resetDfmodForTests();
+  _resetTwinSnowPictures();
   setValue('Enhancements', 'AssetInjection', 'True');
   setPref(DFMOD_OFF_PREF, []);
   setPref(DFMOD_SHIPPED_PREF, {});
@@ -255,4 +257,44 @@ test("a summer half built before the texture packs were ready keeps its winter h
   assert.equal(sourceOf(summer[46]), '', "the summer half is Daggerfall's own");
   for (let record = 0; record < RECORDS; record++)
     assert.equal(sourceOf(winter[record]), recordLabel('winter records', 303, record), `winter record ${record}`);
+});
+
+/** @param {{ width: number, height: number, colors: Uint8Array } | null} picture */
+const pictureSource = (picture) => (picture ? sourceOf(picture) : null);
+
+test("Snowfall's snow wears the twin's own winter grass where one pack dresses both halves at one size", async () => {
+  useMods(SUMMER_PACK, WINTER_RECORDS);
+  await loadTwin(groundWorld(), 302, 303);
+  const picture = twinSnowPicture(302);
+  assert.equal(pictureSource(picture), sliceLabel('summer pack', 303, SNOW_PICTURE_RECORD));
+  assert.equal(picture.width, LARGE);
+  assert.ok(picture.colors.every((value, i) => i % 4 !== 3 || value === 255), 'opaque, whatever the puddle mask left in the alpha');
+});
+
+test("Snowfall's snow keeps the mod's own picture where the twin's halves are not one pack at one size", async () => {
+  useMods({ ...WINTER_RECORDS, deps: [] });
+  await loadTwin(groundWorld(), 302, 303);
+  assert.equal(twinSnowPicture(302), null, "Daggerfall's own summer ground");
+
+  const smallWinter = { fileName: 'small winter', deps: ['winter records'], arrays: [...arraysOf([402], LARGE), ...arraysOf([403], LARGE, 57)] };
+  useMods(SUMMER_PACK, WINTER_RECORDS, smallWinter);
+  const warn = console.warn;
+  console.warn = () => {}; // the 57-slice array is refused and reported
+  try {
+    await loadTwin(groundWorld(), 402, 403);
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(twinSnowPicture(402), null, 'a large summer half beside a small winter half');
+});
+
+test("Snowfall's snow follows the set that was uploaded: a summer half built before the packs keeps the mod's picture", async () => {
+  useMods();
+  const world = groundWorld({
+    onTexture: (archive) => {
+      if (archive === 303) setShippedDfmods([SUMMER_PACK, WINTER_RECORDS].map(shipped));
+    },
+  });
+  await loadTwin(world, 302, 303);
+  assert.equal(twinSnowPicture(302), null);
 });

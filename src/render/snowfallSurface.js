@@ -8,7 +8,8 @@
 
 import { SNOW_ATTR } from './snowfallGlsl.js';
 import { filterGroundPicture } from './ground-sampler.ts';
-import { uploadImageMips } from './mip-upload.ts';
+import { uploadImageMips, uploadWorldMips } from './mip-upload.ts';
+import { SNOW_TILE_M } from './snowCoverGlsl.js';
 import { onWorldSamplingChange } from './live-world-sampling.ts';
 import { MID, BLANKET, snowUniforms } from '../systems/snowfallRuntime.js';
 
@@ -32,6 +33,10 @@ export class SnowfallSurface {
     this._seam();
     this.white = this._texture(1, 1, gl.NEAREST, new Uint8Array([255, 255, 255, 255]));
     this.albedo = null;
+    /** @type {WebGLTexture | null} the ground pack's snow picture (setGroundPicture), worn over the albedo */
+    this.groundPicture = null;
+    /** @type {{ width: number, height: number, colors: Uint8Array } | null | undefined} the picture it was made from */
+    this.groundPictureSource = null;
     this.local = null;
     this.mid = null;
     this.far = null;
@@ -66,14 +71,54 @@ export class SnowfallSurface {
     this._unwatchSampling ??= onWorldSamplingChange(() => this._refilterAlbedo());
   }
 
-  /** The albedo brought to a changed world filter, Ground sharpness or Anisotropic Filtering. */
-  _refilterAlbedo() {
-    if (!this.albedo) return;
+  /**
+   * The ground pack's own snow picture (scenes/twin-snow-picture.js), worn in place of the mod's albedo and tiled at
+   * the ground's tile size, so the snow has the grain of the ground beside it. Null goes back to the mod's albedo at
+   * its own Surface.TextureWorldSize. The same picture again uploads nothing.
+   * @param {{ width: number, height: number, colors: Uint8Array } | null | undefined} picture bottom row first, as
+   *   the albedo
+   */
+  setGroundPicture(picture) {
+    if (picture === this.groundPictureSource) return;
     const gl = this.gl;
     this._seam();
-    gl.bindTexture(gl.TEXTURE_2D, this.albedo);
+    if (this.groundPicture) gl.deleteTexture(this.groundPicture);
+    this.groundPicture = null;
+    this.groundPictureSource = picture;
+    if (!picture) return;
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, picture.width, picture.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, picture.colors);
+    uploadWorldMips(gl, texture, picture.colors, picture.width, picture.height, { wrapX: true, wrapY: true });
     filterGroundPicture(gl);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
     gl.bindTexture(gl.TEXTURE_2D, null);
+    this.groundPicture = texture;
+    this._unwatchSampling ??= onWorldSamplingChange(() => this._refilterAlbedo());
+  }
+
+  /** The picture the snow wears this frame: the ground pack's where one is set, else the mod's albedo. */
+  _wornAlbedo() {
+    return this.groundPicture ?? this.albedo;
+  }
+
+  /** A tier's uniforms with the worn picture's tile size: the ground's tile under the pack's picture. */
+  _sized(u) {
+    if (this.groundPicture) u.radius[3] = SNOW_TILE_M;
+    return u;
+  }
+
+  /** The albedo brought to a changed world filter, Ground sharpness or Anisotropic Filtering. */
+  _refilterAlbedo() {
+    const gl = this.gl;
+    for (const texture of [this.albedo, this.groundPicture]) {
+      if (!texture) continue;
+      this._seam();
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      filterGroundPicture(gl);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+    }
   }
 
   /** AUDIT ENVIRONS G1: the seam a GL user outside the renderer owes it before it binds a buffer or a picture - the 2D
@@ -131,10 +176,13 @@ export class SnowfallSurface {
   /**
    * Upload what the runtime changed since the last frame. `now` real seconds (the history's upload interval).
    * @param {any} rt - systems/snowfallRuntime.js SnowfallRuntime
+   * @param {{ width: number, height: number, colors: Uint8Array } | null} [groundPicture] the ground pack's snow
+   *   picture for the player's ground (setGroundPicture), or none
    */
-  sync(rt, now) {
+  sync(rt, now, groundPicture) {
     const gl = this.gl, L = rt.local, M = rt.mid, B = rt.blanket, F = rt.far;
     this._seam();
+    this.setGroundPicture(groundPicture);
     // the local window - rebuilt whole when its resolution changes
     if (!this.local || this.local.res !== L.res || this.local.mres !== L.mres || this.local.sres !== L.sres || rt.dirty.gridRebuilt) {
       rt.dirty.gridRebuilt = false;
@@ -214,21 +262,22 @@ export class SnowfallSurface {
     if (!this.albedo || !this.local) return false;
     const R = this.renderer, tiers = rt.visibleTiers(), U = this._u, T = this._tex;
     const distant = tiers.far;
+    const albedo = this._wornAlbedo();
     R.drawSnowBegin?.();   // AUDIT ENVIRONS P1: one pass - the state its draws share set once (render/renderer.js)
     try {
       if (tiers.local) {
-        textures(T.local, this.local.dynamic, this.local.statics, this.local.context, this.white, this.albedo);
-        R.drawSnow(this.local.mesh, rt.depthUniforms(rt.localUniforms(U.local)), T.local);
+        textures(T.local, this.local.dynamic, this.local.statics, this.local.context, this.white, albedo);
+        R.drawSnow(this.local.mesh, this._sized(rt.depthUniforms(rt.localUniforms(U.local))), T.local);
         this.drawn++;
       }
       if (tiers.mid && this.mid) {
-        textures(T.mid, this.mid.history, this.mid.statics, this.mid.context, distant ? this.far : this.white, this.albedo);
-        R.drawSnow(this.mid.mesh, rt.depthUniforms(rt.midUniforms(U.mid)), T.mid);
+        textures(T.mid, this.mid.history, this.mid.statics, this.mid.context, distant ? this.far : this.white, albedo);
+        R.drawSnow(this.mid.mesh, this._sized(rt.depthUniforms(rt.midUniforms(U.mid))), T.mid);
         this.drawn++;
       }
       if (tiers.blanket) {
         const rise = outside ? rt.blanketRise() : 0, box = this._box, u = rt.depthUniforms(U.blanket), t = T.blanket;
-        textures(t, distant ? this.far : this.white, null, this.white, this.white, this.albedo);
+        textures(t, distant ? this.far : this.white, null, this.white, this.white, albedo);
         for (const [o, g] of this.tiles) {
           if (!o.ready || !rt.blanket.live.has(o.t)) continue;
           if (outside) {
@@ -237,7 +286,7 @@ export class SnowfallSurface {
             if (outside(box, og[0], og[1], og[2])) continue;
           }
           t.static = g.statics;
-          R.drawSnow(g.mesh, rt.blanketUniforms(o, distant, u), t);
+          R.drawSnow(g.mesh, this._sized(rt.blanketUniforms(o, distant, u)), t);
           this.drawn++;
         }
       }
@@ -261,7 +310,8 @@ export class SnowfallSurface {
     for (const g of this.tiles.values()) { this._dropMesh(g.mesh); gl.deleteTexture(g.statics); }
     this.tiles.clear();
     if (this._blanketShared) { gl.deleteBuffer(this._blanketShared.uv); gl.deleteBuffer(this._blanketShared.index); this._blanketShared = null; }
-    for (const t of [this.far, this.albedo, this.white]) if (t) gl.deleteTexture(t);
-    this.far = this.albedo = this.white = null;
+    for (const t of [this.far, this.albedo, this.groundPicture, this.white]) if (t) gl.deleteTexture(t);
+    this.far = this.albedo = this.groundPicture = this.white = null;
+    this.groundPictureSource = null;
   }
 }
