@@ -37,7 +37,7 @@ import { giveOffer } from '../ui/pendingOffer.js';   // AUDIT 58: DaggerfallUI.G
 import { convertTilemap, isOutdoorWaterTile } from '../world/terrain/terrainSurface.js';   // FD1: PlayerTileMapIndex == 0
 import { waterUniforms, tilemapRectHasWater, waterSwitchOn, buildWaterIndices } from '../render/waterSurface.js';   // WATER1: the enhanced water surface over the town's ground; WATER-AUDIT: asked over the real extent
 import { waterBedOf, flatGrid } from '../world/water/waterBed.js';   // WATER-NEXT 2: the town's grid and the bed under its water
-import { createRipples, createRippleStir, RIPPLE_SPAN, RIPPLE_CELLS } from '../world/water/waterRipples.js';   // AUDIT WATER-NEXT m12: the rings round a wading player, the streaming world's own stir
+import { RIPPLE_SPAN, RIPPLE_CELLS } from '../world/water/waterRipples.js'; import { createLiveRippleStir } from '../world/water/live-ripple-stir.js';   // the rings round a wading player, and the Water quality row
 import { GROUND_OFFSET, GROUND_TILE_DIM } from '../world/rmbLayout.js';
 import { GROUND_RECORD_LIMIT } from '../world/terrain/terrainTiles.js';   // AUDIT WATER-NEXT m8: MeshReader.cs:487's marker, one home
 import { climbRigInput } from '../player/climb/climbPose.js';   // CLIMB6: the body's limbs on the climb
@@ -1012,9 +1012,9 @@ export async function bootExterior(canvas, renderer, params, status) {
   // under the town's ponds and moats (world/water/waterBed.js - the eye's alone: this host's feet read the tilemap and the
   // flat ground, never the grid), and the water takes its own sheet over the grid as it stood
   renderer.waterBed = waterOn;   // WATER-NEXT 2: the ground under the enhanced water is a bed (render/waterBedGlsl.js)
-  renderer.waterSimple = getPref('waterQuality') === 'simple';   // WATER-NEXT: the Water quality row
-  // AUDIT WATER-NEXT m12: THE FOUR HOSTS - the town's water takes the ripple field the streaming world's does (Full only)
-  const townRipples = waterOn && !renderer.waterSimple ? createRippleStir(createRipples()) : null;
+  // The town's water takes the ripple field the streaming world's does, and follows the Water quality row the same way.
+  // Simple takes no copy and no ripples.
+  const townRipples = createLiveRippleStir({ renderer, waterOn });
   let _townOnWater = false;   // the player's feet in the town's water this frame (the footsteps' own answer)
   const townGrid = waterOn ? flatGrid(loc.width * GROUND_TILE_DIM, loc.height * GROUND_TILE_DIM, GROUND_OFFSET * 0.025, RMB_SIDE / GROUND_TILE_DIM) : null;
   const townBed = townGrid ? waterBedOf(townGrid, tilemapBytes, { tileDim: tilemapDim, width: loc.width * GROUND_TILE_DIM, height: loc.height * GROUND_TILE_DIM }) : null;

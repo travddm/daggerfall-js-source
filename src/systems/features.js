@@ -542,7 +542,7 @@ export const FEATURES = Object.freeze([
     get title() { return t('features.waterQuality.title', 'Water quality'); },
     get note() { return t('features.waterQuality.note', 'How detailed the enhanced water is. Full shows what lies under the surface and ripples where '
       + 'things move; Simple is lighter on your machine.'); },
-    get effect() { return t('features.effect.worldLoads', 'Takes effect when the world next loads.'); },
+    get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },   // world/water/live-ripple-stir.js
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'waterQuality', initial: 'full', online: 'player', tiers: Object.freeze([tier('full', () => t('features.waterQuality.full', 'Full')), tier('simple', () => t('features.waterQuality.simple', 'Simple'))]) }),   // WATER-NEXT: render/renderer.js waterSimple
   }),
@@ -604,7 +604,7 @@ export const FEATURES = Object.freeze([
     get note() { return t('features.grass.note', 'How much grass grows in the enhanced outdoors. Grass is the heaviest thing outdoors, so try Half '
       + 'first if the game runs slow. Meadow is hand-drawn tufts, flowers and bushes; Pixel is finer, older '
       + 'tufts; Smooth is soft, shaded blades.'); },
-    get effect() { return t('features.grass.effect', 'The amount takes effect when the world next loads; the style at once.'); },
+    get effect() { return t('features.grass.effect', 'Takes effect at once. If grass was Off when you started the game, a new amount takes effect at the next start.'); },   // render/live-grass-amount.js
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({
       store: 'prefs', key: 'grassDensity', initial: 1, online: 'player', tiers: Object.freeze([tier(1, () => t('features.grass.full', 'Full')), tier(0.5, () => t('features.grass.half', 'Half')), tier(0.25, () => t('features.grass.quarter', 'Quarter')), tier(0, OFF)]),   // PERF1: a fraction of the lab's 1.2 million blades; a dial, the player's online; GRASS-ON: Full by default again, where AUDIT MEADOW1 had it Off
@@ -619,7 +619,7 @@ export const FEATURES = Object.freeze([
     get title() { return t('features.cloudQuality.title', 'Cloud quality'); },
     get note() { return t('features.cloudQuality.note', 'How detailed the clouds in the enhanced outdoors are. Low is lighter on your machine; High looks '
       + 'best if you have power to spare.'); },
-    get effect() { return t('features.effect.worldLoads', 'Takes effect when the world next loads.'); },
+    get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },   // render/cloud-quality.js
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'cloudQuality', initial: 'default', online: 'player', tiers: Object.freeze([tier('default', () => t('features.cloudQuality.default', 'Default')), tier('lo', () => localizedText('low', 'Low')), tier('hi', () => localizedText('high', 'High'))]) }),   // PERF1: volumetricClouds.js QUALITY; a dial, the player's online
   }),

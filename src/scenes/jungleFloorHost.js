@@ -66,10 +66,10 @@ export const floorPictures = ({ getTexture, palette }) => async (archive, record
 
 /**
  * @param {{ gl: WebGL2RenderingContext, jungle: { depthAt: (x: number, z: number) => number, floorClaims: (x: number, z: number) => boolean },
- *   pictures: (archive: number, records: number[]) => Promise<Map<number, any>>, density?: number, provoke?: boolean,
+ *   pictures: (archive: number, records: number[]) => Promise<Map<number, any>>, density?: number | (() => number), provoke?: boolean,
  *   onArrive?: () => void }} deps
  *   `pictures` the RGBA of archive 500's records (world.js: the pipeline's TEXTURE file or a pack's picture), `density`
- *   the pref's share (world.js grassDensity over LAB_GRASS.density), `onArrive` called once the floor stands (the
+ *   the Grass row's share, or a function that answers it now (render/live-grass-amount.js), `onArrive` called once the floor stands (the
  *   meadow's cells are placed again, keeping out of it)
  */
 export function createJungleFloorHost({ gl, jungle, pictures, density = 1, provoke = true, onArrive = () => {} }) {
@@ -116,7 +116,7 @@ export function createJungleFloorHost({ gl, jungle, pictures, density = 1, provo
      * @param {ReturnType<typeof createGrassField>} meadow
      */
     pair(meadow) {
-      if (renderer) field = createGrassField(renderer, { keep: () => null, density: floorDensity(density), seed: JUNGLE_FLOOR.seed, cell: GRASS_CELL });
+      if (renderer) field = createGrassField(renderer, { keep: () => null, density: floorDensity(typeof density === 'function' ? density() : density), seed: JUNGLE_FLOOR.seed, cell: GRASS_CELL });   // the Grass row's share as it is now: a changed amount makes the meadow's field, and so this one, again
       return Object.assign(Object.create(meadow), {
         invalidate(x0, z0, x1, z1) { meadow.invalidate(x0, z0, x1, z1); field?.invalidate(x0, z0, x1, z1); },
         shiftOrigin(offset) { meadow.shiftOrigin(offset); field?.shiftOrigin(offset); },

@@ -1,8 +1,9 @@
 // @ts-check
 // The model patches of the Close interior gaps row (systems/interior-seams-row.ts), applied where the data pipeline
-// builds a model (scenes/dataPipeline.js). The row is read once, the first time a model is built: a model is built once
-// and kept, so a change takes effect at the next start. A JavaScript module: it reads the preferences, which the Node
-// type pass (tsconfig.node.json) does not check.
+// builds a model (scenes/dataPipeline.js). The row is read the first time a model is built after a change. A model is
+// built once and kept, so a change reaches the walls only once the kept models are let go
+// (world/interior/live-interior-seams.js). A JavaScript module: it reads the preferences, which the Node type pass
+// (tsconfig.node.json) does not check.
 import { getPref } from '../../systems/uiPrefs.js';
 import { INTERIOR_SEAMS_PREF, interiorSeamsOn } from '../../systems/interior-seams-row.ts';
 import { extendKitWallEnds } from './kit-wall-ends.ts';
@@ -23,7 +24,10 @@ export function interiorModelMesh(modelId, mesh) {
   return closing ? extendKitWallEnds(modelId, mesh) : mesh;
 }
 
-/** Forgets the row's reading, so the next model built reads it again (tests). */
-export function _resetInteriorModelPatches() {
+/** Forgets the row's reading, so the next model built reads it again. */
+export function forgetInteriorModelPatches() {
   closing = null;
 }
+
+/** The same, under the name the tests use. */
+export const _resetInteriorModelPatches = forgetInteriorModelPatches;

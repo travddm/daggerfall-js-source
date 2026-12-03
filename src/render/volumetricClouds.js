@@ -59,18 +59,13 @@ import { WEATHER_EASE_MINUTES, WEATHER_SKY, WIND_SECONDS_PER_MINUTE, sunSkyDirec
 import { DREAD_GLSL } from '../world/dreadSky.js';   // EVENT1: the live event's grade, the sky's last word
 import { SD_BRASS_GLSL } from '../world/superDungeon/sdBrassSky.js';   // AUDIT SD III (V8): the brass air's grade on the sky as on its haze
 import { HAZE_SKY_GLSL } from './hazeGlsl.js';   // BANTHA1: the jungle's haze over the sky (render/hazeGlsl.js)
+import { QUALITY, applyCloudQualityChange, watchCloudQuality } from './cloud-quality.js';   // the quality tiers, and the Cloud quality row followed live
 
 /** VC7e: a JS number as a GLSL float literal (airPass.js glslFloat's law: `${1}` is an int to the compiler). */
 const glslF = (v) => (Number.isInteger(v) ? `${v}.0` : String(v));
 /** The streaming world's pixel, in metres (terrainSampler.js TERRAIN_SIZE). */
 export const PIXEL_METRES = 819.2;
-/** The quality tiers: the sky map's texels, the march's steps, the
- *  shadow map's texels and steps. */
-export const QUALITY = Object.freeze({
-  lo: Object.freeze({ width: 512, height: 128, steps: 32, light: 4, shadow: 256, shadowSteps: 8, cells: 3 }),
-  default: Object.freeze({ width: 1024, height: 256, steps: 56, light: 5, shadow: 512, shadowSteps: 12, cells: 8 }),
-  hi: Object.freeze({ width: 2048, height: 512, steps: 80, light: 6, shadow: 1024, shadowSteps: 16, cells: 8 }),
-});
+export { QUALITY };
 /** WEATHER2c: the most cells the field takes (the shader's arrays);
  *  a tier may cap lower (`cells`). */
 export const MAX_CELLS = 8;
@@ -1448,10 +1443,11 @@ export const SHADOW_UNIFORMS = [...FIELD_UNIFORMS, 'uMapSize', 'uOrigin', 'uExte
 export const COMPOSITE_UNIFORMS = ['uMap', 'uYaw', 'uPitch', 'uTanHalfFov', 'uAspect', 'uFlash', 'uBolt', 'uBoltCos', 'uDread', 'uBrass', 'uHazeSky'];   // BANTHA1: the jungle's haze   // EVENT1: the live event's grade   // WEATHER3d: the distant strike
 
 export class VolumetricClouds {
-  /** `quality` a QUALITY key; `viewport` the caller's rect to restore
-   *  after the noise is generated (a draw path at construction). */
-  constructor(gl, quality = 'default', viewport = [0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight]) {
+  /** `quality` a QUALITY key; `viewport` the caller's rect to restore after the noise is generated (a draw path at
+   *  construction); `followPref` true when `quality` is the Cloud quality row's, which is then followed while the game runs. */
+  constructor(gl, quality = 'default', viewport = [0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight], { followPref = false } = {}) {
     this.gl = gl;
+    this.qualityWatch = followPref ? watchCloudQuality() : null;
     this.q = QUALITY[quality] ?? QUALITY.default;
     this.noise = new CloudNoise(gl, viewport);
     this.map = createRenderTarget(gl, this.q.width, this.q.height, { filter: 'LINEAR', wrapS: 'REPEAT', wrapT: 'CLAMP_TO_EDGE' });
@@ -1631,6 +1627,7 @@ export class VolumetricClouds {
    *  again whenever its square moves). `viewport` the caller's rect. */
   update(viewport) {
     if (!this.state || !this.profile) return;
+    applyCloudQualityChange(this, viewport);
     const gl = this.gl, q = this.q, s = this.state, p = this.profile;
     const light = cloudLight(s, p);   // VC6b: the slab it falls on decides how far past the horizon it reaches
     gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);

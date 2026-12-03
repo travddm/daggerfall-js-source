@@ -7,8 +7,6 @@ import { t } from '../../systems/textManager.js';
 const READ_AT_PAGE_START: ReadonlySet<string> = new Set([
   // The streamed grid's size, read when the world host mounts (scenes/world.js, StreamingWorldState).
   'Experimental/TerrainDistance',
-  // The compass pictures' filter, read when the HUD loads them (ui/hud/hud-picture.ts compassPictureOptions).
-  'GUI/GUIFilterMode',
 ]);
 
 /** Whether a change to the key waits for the next start of the game. */
