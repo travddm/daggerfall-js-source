@@ -114,6 +114,7 @@ import { GRAPHICS_PRESETS, PRESET_ROWS, PRESET_PARTS, presetNow } from '../../sy
 import { classicRenderingRow, classicRenderingSearchText } from './classic-rendering-row.ts';
 import { widgetFor, blockedReason, formatValue, stepValue, COLOUR_KEYS, ENUM_LAW, enumWords } from '../settings/settingsLaw.js';   // FT14: the enum's own values are the bar's segments
 import { labelOf, helpOf, INSTEAD, TIER_TEXT } from '../settings/settingsCopy.js';
+import { pageStartNote } from '../settings/page-start-settings.ts';
 import {
   effectiveSettings, setValue, saveSettings, resetToDefaults, tierOf, DEFAULTS, defaultOf,
 } from '../../systems/settings/settings.js';
@@ -2188,7 +2189,7 @@ function helpCard(key) {
   d.append(el('h3', null, labelOf(key)));
   const help = helpOf(key);
   if (help) d.append(el('p', null, help));
-  d.append(el('p', 'status', TIER_TEXT[tier]));
+  d.append(el('p', 'status', pageStartNote(key) ?? TIER_TEXT[tier]));   // a live key read once says when it applies
   if (tier === 'unavailable') {
     d.append(el('p', null, blockedReason(key)));
     if (INSTEAD[key]) d.append(el('p', null, INSTEAD[key]));

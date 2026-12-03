@@ -37,15 +37,15 @@ const WORDS = {
     t(
       'menu.settings.classicRendering.note',
       'Classic picture 320x200, Classic aspect 4:3 and Classic colours Palettization, with ground sharpness Off, ' +
-        'no mip maps, land view distance 3, Enhanced lighting and Enhanced environments Off, field of view 60 and ' +
-        'World Texture Filter Point.',
+        'no mip maps, land view distance 3, Enhanced lighting, Enhanced environments and Close interior gaps Off, field ' +
+        'of view 60 and World Texture Filter Point.',
     ),
   effect: (): string =>
     t(
       'menu.settings.classicRendering.effect',
-      'Classic and the standard look each keep their own graphics settings. Off puts back your standard settings. A ' +
-        'setting you change while Classic is on stays for the next time. Lighting and the outdoors change when the ' +
-        'world next loads.',
+      'Classic and the standard look each keep their own graphics settings, and a change made in one stays with it. ' +
+        'Land view, lighting, the sky, the grass and interior walls change the next time you start the game from the ' +
+        'main menu.',
     ),
   off: (): string => t('menu.toggle.off', 'Off'),
   on: (): string => t('menu.toggle.on', 'On'),

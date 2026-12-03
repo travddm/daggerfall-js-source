@@ -456,7 +456,7 @@ export const FEATURES = Object.freeze([
       + 'shadows, falling rain and snow, and grass that bends in the wind. Off brings back the classic '
       + 'painted sky and weather. The third choice uses Dynamic Skies by BadLuckBurt and carademono, included '
       + 'with permission; its settings open on this tile.'); },
-    get effect() { return t('features.effect.worldLoads', 'Takes effect when the world next loads.'); },
+    get effect() { return t('features.enhancedEnvironments.effect', 'The changing weather and the snow on the ground follow at once. The sky, the clouds, falling rain and snow, and the grass change the next time you start the game from the main menu.'); },
     kinds: Object.freeze(['enhanced', 'mod']),
     // EE1: the outdoors as ONE switch (the sky, the ground's surfaces, the
     // cloud shadows, the grass, the weather and its evolution) because
@@ -1041,7 +1041,7 @@ export const FEATURES = Object.freeze([
     get title() { return t('features.mod.title', '{title} by {author}', { title: 'Windmills of Daggerfall', author: 'Kamer' }); },
     get note() { return t('features.mod.windmillsKamer.note', 'Windmills with turning sails on seven farms, with machinery inside and a look for every climate and '
       + 'season. Off leaves the farms as they were.'); },
-    get effect() { return t('features.effect.worldLoads', 'Takes effect when the world next loads.'); },
+    get effect() { return t('features.mod.windmillsKamer.effect', 'Takes effect when a farm next loads.'); },
     kinds: Object.freeze(['mod']),
     control: Object.freeze({ store: 'prefs', key: WINDMILLS_KEY, initial: true, online: 'player' }),
   }),
@@ -1062,7 +1062,7 @@ export const FEATURES = Object.freeze([
   // IT1: IMMERSIVE TRAVEL - `world`, the carriages at the city gates. Its gate blocks and its two factions
   // are laid when the game loads (the world-data door latches its blocks, the faction dictionary is built at the load);
   // its fares and its rules are read as a driver's map opens.
-  modFeature('immersive-travel', () => t('features.mod.immersiveTravel.effect', 'Takes effect the next time you start the game; loading a save is not enough. Fares and rules change at the next map.'), 'world'),
+  modFeature('immersive-travel', () => t('features.mod.immersiveTravel.effect', 'Takes effect the next time you start the game from the main menu. Fares and rules change at the next map.'), 'world'),
   // WOD1: WORLD OF DAGGERFALL - `world`, because it is the
   // wilderness itself. Read at the world's mount, like the roads it
   // consults: the loader's list is built once per world.
@@ -1070,8 +1070,8 @@ export const FEATURES = Object.freeze([
   // WD3: BEAUTIFUL VILLAGES and BEAUTIFUL CITIES - `world`, the towns themselves. The world-data
   // loader reads each switch once, when the game loads (scenes/modWorldData.js latches it), so a town never moves
   // under the player; online the room owns both.
-  modFeature('beautiful-villages', () => t('features.mod.beautifulTowns.effect', 'Takes effect the next time you start the game; loading a save is not enough. Offline it also needs Replace Game Artwork.'), 'world'),   // AUDIT WD3 B9
-  modFeature('beautiful-cities', () => t('features.mod.beautifulTowns.effect', 'Takes effect the next time you start the game; loading a save is not enough. Offline it also needs Replace Game Artwork.'), 'world'),   // AUDIT WD3 B9
+  modFeature('beautiful-villages', () => t('features.mod.beautifulTowns.effect', 'Takes effect the next time you start the game from the main menu. Offline it also needs Replace Game Artwork.'), 'world'),   // AUDIT WD3 B9
+  modFeature('beautiful-cities', () => t('features.mod.beautifulTowns.effect', 'Takes effect the next time you start the game from the main menu. Offline it also needs Replace Game Artwork.'), 'world'),   // AUDIT WD3 B9
   // WA1: WARM ASHES - SHIPS - `world`, the sea voyage. The travel
   // hook reads the switch as a journey starts; an ambush already at sea
   // finishes either way.
@@ -1093,24 +1093,24 @@ export const FEATURES = Object.freeze([
   // CSA-A: COME SAIL AWAY - `world`, a boat you own and sail. Its
   // two item templates (1320, 1321) merge when the game loads
   // (ItemHelper.LoadItemTemplates), so the switch reaches the next load.
-  modFeature('come-sail-away', () => t('features.effect.gameLoads', 'Takes effect when the game next loads.'), 'world'),
+  modFeature('come-sail-away', () => t('features.effect.nextStart', 'Takes effect the next time you start the game from the main menu.'), 'world'),
   // FORAGE1: FORAGING - `world`, the wilderness's work. A tool
   // and a food read the switch as they are used; the quest pack is offered
   // while it is on. AUDIT 28 F4: the pack is read once, when the quest lists
   // are built (questLists.js) - so the row says the two halves apart.
-  modFeature('foraging', () => t('features.mod.foraging.effect', 'Takes effect at once; its quests when the game next loads.'), 'world'),
+  modFeature('foraging', () => t('features.mod.foraging.effect', 'Takes effect at once; its quests the next time you start the game from the main menu.'), 'world'),
   // DEX0: DAGGERFALL ENEMY EXPANSION - `combat`, beside the other bestiary mod. Loaded for the game or not, as DFU loads
   // a mod (its rows, its tables and its hooks written at its install - modSettings.js latchModLoaded), so a switch
   // flipped mid-game waits for the next load, as Roleplay & Realism's enemy appearance does.
-  modFeature('daggerfall-enemy-expansion', () => t('features.effect.gameLoads', 'Takes effect when the game next loads.'), 'combat'),
+  modFeature('daggerfall-enemy-expansion', () => t('features.effect.nextStart', 'Takes effect the next time you start the game from the main menu.'), 'combat'),
   modFeature('pcaao', () => t('features.effect.atOnce', 'Takes effect at once.'), 'combat'),
   modFeature('unleveledLoot', () => t('features.mod.unleveledLoot.effect', 'Takes effect on the next drop or shop restock.'), 'loot'),
   modFeature('weapon-widget', () => t('features.effect.atOnce', 'Takes effect at once.'), 'combat'),   // WW1: the widget reads its switches every frame
   modFeature('shield-widget', () => t('features.effect.atOnce', 'Takes effect at once.'), 'combat'),
   modFeature('readied-spellcasting-hands', () => t('features.effect.atOnce', 'Takes effect at once.'), 'combat'),   // RSH1: the rig reads its switch on the frame it draws   // SW1: the same - every switch is read on the frame
   modFeature('diverse-weapons', () => t('features.mod.diverseWeapons.effect', 'Takes effect when a weapon is next drawn.'), 'combat'),
-  modFeature('roleplay-realism-items', () => t('features.effect.gameLoads', 'Takes effect when the game next loads.'), 'loot'),   // RRI1: the template patches are merged at load (ItemHelper.LoadItemTemplates); the classes read their switches live; RRI2: the nine modules read theirs at each roll (a corpse, a shelf, a price), the starting kit and spellbook at the next character   // DW1: the atlas name is chosen at the weapon's load (FPSWeapon.cs:637-644), and the rig's cache key carries it
-  modFeature('roleplay-realism', () => t('features.effect.gameLoads', 'Takes effect when the game next loads.'), 'loot'),   // RR1: the class enemies' appearance is written into the basics at load (RoleplayRealism.cs:186-189); every other arm reads its switch at the roll
+  modFeature('roleplay-realism-items', () => t('features.effect.nextStart', 'Takes effect the next time you start the game from the main menu.'), 'loot'),   // RRI1: the template patches are merged at load (ItemHelper.LoadItemTemplates); the classes read their switches live; RRI2: the nine modules read theirs at each roll (a corpse, a shelf, a price), the starting kit and spellbook at the next character   // DW1: the atlas name is chosen at the weapon's load (FPSWeapon.cs:637-644), and the rig's cache key carries it
+  modFeature('roleplay-realism', () => t('features.effect.nextStart', 'Takes effect the next time you start the game from the main menu.'), 'loot'),   // RR1: the class enemies' appearance is written into the basics at load (RoleplayRealism.cs:186-189); every other arm reads its switch at the roll
   modFeature('handheld-torches', () => t('features.effect.atOnce', 'Takes effect at once.'), 'loot'),   // HT1: the component reads its switches every frame
   // EOTB0: EYE OF THE BEHOLDER - third person for a
   // player with no Morrowind data. Filed under `world` rather than
