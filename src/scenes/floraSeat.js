@@ -21,12 +21,22 @@ import { FELLED } from '../ai/cover.js';
 import { GRAHT_TREE_FLOATS } from '../world/jungle/grahtOaks.js';
 import { LAND_PROP_FLOATS } from '../world/lands/landProps.js';   // TESA-LANDS: the lands' landmarks, seated as the graht-oaks are
 
-/** The centres stood on the ground by its law (the kernel's woods and scatter, the jungle's trees and roadside pairs, a
- *  town's nature flats on its ground) - the flat's own base array, as FELLED knows a felled tree's (ai/cover.js). */
-const ON_GROUND = new WeakSet();
+/** Marks a centre that stands on the ground by its law (the kernel's woods and scatter, the jungle's trees and roadside
+ *  pairs, a town's nature flats on its ground). The mark sits on the flat's own base array, not in a global WeakSet:
+ *  such a set holds millions of arrays, and V8 rehashes it inside a single add, which stalls a frame for up to a
+ *  second. The property is not enumerable, so like set membership it stays out of JSON, clones, copies and deep
+ *  equality. */
+const ON_GROUND = Symbol('standsOnGround');
+const ON_GROUND_MARK = { value: true };
+
 /** A flat's centre stands on the ground (walkGroundAt, less its slope's sink): drawn on its pixel's ring.
- *  @param {number[]} c */
-export const standsOnGround = (c) => { ON_GROUND.add(c); };
+ *  @param {number[]} centre */
+export const standsOnGround = (centre) => {
+  Object.defineProperty(centre, ON_GROUND, ON_GROUND_MARK);
+};
+
+/** @param {number[]} centre */
+const isOnGround = (centre) => centre[ON_GROUND] === true;
 
 /** What the ground a pixel draws (`stride`, `carve`) stands over the walk ground at (x, z), m - 0 in the near ring
  *  with no bed under it. */
@@ -42,7 +52,7 @@ export function ringLifts(samples, centers, stride, carve) {
   let lift = null;
   for (let i = 0; i < centers.length; i++) {
     const c = centers[i];
-    if (!ON_GROUND.has(c)) continue;
+    if (!isOnGround(c)) continue;
     const d = liftAt(samples, c[0], c[2], stride, carve);
     if (d !== 0) (lift ??= new Float32Array(centers.length))[i] = d;
   }
