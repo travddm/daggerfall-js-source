@@ -119,6 +119,9 @@ holds no values itself.
 | The game's own preferences | `src/systems/uiPrefs.js` (`getPref`) | Everything Daggerfall Unity does not have: enhanced lighting, render scale, touch options. |
 | Mod settings | `src/systems/modSettings.js` | The settings of each vendored mod, and of first-party mods with their own settings file (`character-modes`), until the mod manifests exist. |
 
+`prefsGeneration()` in `uiPrefs.js` and `modSettingsGeneration()` in `modSettings.js` change on every write to their
+store. A host that applies a setting while the game runs compares the number once a frame and re-reads on a change.
+
 The UI skin (`enhanced` or `classic`) is `src/systems/uiSkin.js` (`isEnhanced()`). Many enhanced visual features
 require the enhanced skin and their own preference.
 
