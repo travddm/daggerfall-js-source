@@ -380,12 +380,28 @@ export function getPref(k) {
   if (_prefs === null) loadPrefs();
   return _prefs[k] ?? PREF_DEFAULTS[k];
 }
-export function setPref(k, v) { if (_prefs === null) loadPrefs(); _prefs[k] = v; return savePrefs(); }   // SKIN-CARRY: the store's word comes back - a refused write is the caller's to carry another way
+/** The change signal: a host that applies a preference while the game runs keeps the number it last saw and polls
+ *  this once a frame, as it does modSettingsGeneration(). Every write of a preference moves it, the Quality preset's
+ *  and the Classic rendering row's included, since both write through setPref. The screen's open groups do not move
+ *  it, and neither does a value the online room forces (onlineForcedPref), which no write sets. */
+let _generation = 0;
+export const prefsGeneration = () => _generation;
+
+export function setPref(k, v) {
+  if (_prefs === null) loadPrefs();
+  _prefs[k] = v;
+  _generation++;
+  return savePrefs();
+}   // SKIN-CARRY: the store's word comes back - a refused write is the caller's to carry another way
 export function isOpen(catId, group) { return !!getPref('open')[`${catId}:${group}`]; }
 export function setOpen(catId, group, open) {
   if (_prefs === null) loadPrefs();
   _prefs.open = { ..._prefs.open, [`${catId}:${group}`]: !!open };
   savePrefs();
 }
-export function resetPrefs() { _prefs = { ...PREF_DEFAULTS, open: {} }; savePrefs(); }
+export function resetPrefs() {
+  _prefs = { ...PREF_DEFAULTS, open: {} };
+  _generation++;
+  savePrefs();
+}
 export function _resetForTests() { _prefs = null; }
