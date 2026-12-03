@@ -121,6 +121,9 @@ holds no values itself.
 
 `prefsGeneration()` in `uiPrefs.js` and `modSettingsGeneration()` in `modSettings.js` change on every write to their
 store. A host that applies a setting while the game runs compares the number once a frame and re-reads on a change.
+`watchPref(key)` in `src/systems/pref-watch.js` does that for one preference: `changed()` is true once for each new
+value of its key, and a write of another key reads as no change. A setting of Daggerfall Unity's store publishes its
+changes instead (`onSettingChange` in `settings.js`).
 
 The UI skin (`enhanced` or `classic`) is `src/systems/uiSkin.js` (`isEnhanced()`). Many enhanced visual features
 require the enhanced skin and their own preference.

@@ -319,7 +319,7 @@ test('GRASS-PX: the row, its default, and the host reading it live', () => {
   // MEADOW1: the owner's meadow is the first tier and the default; the pixel tufts and the lab's blade stay a choice away
   assert.deepEqual({ ...part, tiers: part.tiers.map((t) => [...t]) }, { key: 'grassStyle', label: 'Style', tiers: [['meadow', 'Meadow'], ['pixel', 'Pixel'], ['smooth', 'Smooth']] });
   assert.deepEqual({ ...row.control.also.find((a) => a.key === 'grassStyle') }, { store: 'prefs', key: 'grassStyle', initial: 'meadow', online: 'player' });
-  assert.equal(row.group, 'sight'); assert.deepEqual([...row.kinds], ['enhanced']); assert.match(row.effect, /the style at once\.$/);
+  assert.equal(row.group, 'sight'); assert.deepEqual([...row.kinds], ['enhanced']); assert.match(row.effect, /^Takes effect at once\./);
   assert.ok(row.note.includes('in the enhanced outdoors'), 'GRASS AUDIT 1: the row says what it is inert without');
   assert.equal(FEATURE_PREF_DEFAULTS.grassStyle, 'meadow', 'the shelf\'s default is the row\'s');
   assert.deepEqual(['pixel', 'smooth', undefined, 'junk', 'meadow'].map(pixelGrass), [true, false, true, true, true], 'MEADOW1: the meadow is a pixel style');

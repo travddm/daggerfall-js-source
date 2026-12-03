@@ -2065,7 +2065,7 @@ function categoryCard({ pool = portPool(), pause = false } = {}) {
 const PRESET_WORDS = {
   name: () => t('menu.settings.preset.name', 'Quality preset'),
   note: () => t('menu.settings.preset.note', 'View distance, grass, clouds, ground sharpness, anisotropic filtering, water, windows and steady shadows.'),
-  effect: () => t('menu.settings.preset.effect', 'Steady shadows, the windows, ground sharpness and anisotropic filtering change at once; the rest when the world next loads.'),
+  effect: () => t('menu.settings.preset.effect', 'View distance changes when the world next loads. Grass that was Off when you started the game waits for the next start. The rest changes at once.'),
   custom: () => t('menu.settings.preset.custom', 'Custom'),
 };
 const PRESET_LABELS = {
