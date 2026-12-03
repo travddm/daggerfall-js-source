@@ -762,7 +762,7 @@ import { techniqueMarksNow, techniqueHudChips, offsetTechniques, TECHNIQUE_ACTIO
 import { setHudTechniqueChips } from '../ui/enhanced/enhancedHud.js';   // TECH1: the technique's chip, beside the set powers'
 import { noteLocalPlayer, tacticsNow, tickTactics, offsetTactics } from '../ai/tactics.js';   // TACT2; TACT4: the brain's clock; AUDIT TACT: its tick, the recentre's shift
 import { drawableBlows, registerBlowDodgedListener } from '../ai/foeBlows.js';   // TACT4; AUDIT ARENA-LADDER: a dodge told
-import { landViewRead } from '../world/landView.js';   // LV1: the enhanced lane's own streamed radius; FT2: the read is the module's
+import { createLiveLandView, viewPixelCount } from '../world/live-land-view.ts';   // the streamed radius, followed while the world runs
 import { CityLightAnimator, SUN_RIG_COLOR, INDIRECT_LIGHT_COLOR, INDIRECT_LIGHT_RANGE, exteriorAmbient, indirectLightScale, isCityLightsOn, isNight, hourOf, daylightScale, parseTimeOfDay, sunDirection, sunScale, windowStyleForTime, viewOutLight } from '../world/worldClock.js';
 import { builtDungeonSize } from '../world/smallerDungeons.js';   // AUDIT 28 F-B2: the quest layer sees the sized dungeon; AUDIT FB1013d B1: the size a fallen's dungeon was built at
 import { audio, QuestAudioSource, plainSourceGain } from '../systems/audio.js';   // E6: the QuestMachine's own DaggerfallAudioSource (PlaySound's busy-skip)
@@ -2519,22 +2519,15 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   if (weatherOverride) setWeather(weatherOverride);
   const weatherSeed = weatherRng(Number(params.get('wseed')) || 1);
   let weather = weatherOverride ?? currentWeather();
-  // EV4: the distance haze follows the live Land View Distance (the
-  // scale is 1 at DFU's default 3, so the classic path is untouched);
-  // the exp weather rows pass through scaleFogForDistance unchanged.
-  // LV1: on the enhanced lane the distance is the Enhanced pane's own
-  // (uiPrefs landViewDistance, 1..6, 5 by default - world/landView.js);
-  // the 1:1 lane keeps DFU's Experimental/TerrainDistance and its 1..4.
-  // ONE read, here, and the streamed grid below takes the same number.
-  // FT2: the composition (which lane, which store) is landViewRead's,
-  // the same read the Features row shows.
-  const fogDistance = landViewRead();
+  // The distance haze follows the land view distance (the scale is 1 at Daggerfall Unity's default 3); the streamed
+  // grid below takes the same radius, and both follow the row while the world runs.
+  const landView = createLiveLandView();
   // DS1: WeatherManager's fog settings are the mod's while Dynamic Skies
   // is the sky - and INSTALLED VERBATIM (BLBSkybox.SetFogDistance writes
   // the row's end distance as authored, AUDIT 61): EV4's distance scale
   // is the port's law over DFU's own 0..2400 row and does not stretch
   // the mod's 2000..3600.
-  const weatherFogRow = (w) => (sky.dynamic ? fogForWeather(w, sky.fogSettings) : scaleFogForDistance(fogForWeather(w), fogDistance));
+  const weatherFogRow = (w) => (sky.dynamic ? fogForWeather(w, sky.fogSettings) : scaleFogForDistance(fogForWeather(w), landView.distance()));
   let weatherFog = weatherFogRow(weather);
   let weatherSkyOffset = skyOffsetForWeather(weather, weatherSeed);
   let weatherSun = weatherSunlightScale(weather, season === SEASON.Winter);
@@ -5585,14 +5578,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   }
 
   // --- Streaming state + player ------------------------------------------
-  // D1: TerrainDistance goes LIVE - the launcher's "Land View
-  // Distance" row (Experimental/TerrainDistance) sizes the streamed
-  // grid, clamped 1..4 exactly as DFU clamps it (SettingsManager.cs
-  // :952-963; StreamingWorld.cs:55-56 [Range(1,4)], default 3 = the
-  // 7x7). Read once at scene mount - DFU applies it the same way, at
-  // StartGameBehaviour.ApplyStartSettings (:283), never rebuilding a
-  // live world mid-session.
-  const state = new StreamingWorldState(fogDistance); pipeline.keepPlaces('pixel', (2 * state.terrainDistance + 1) ** 2);   // LV1: the one read above - DFU's setting on the 1:1 lane, the Enhanced pane's Land view distance on the enhanced; FIELD BUGS 2026-10-04d PLACE-LRU: and the pixels gone that are kept warm, one whole view's worth (the player's "minimum set for chunks visible by viewing range" is the view itself, never freed)
+  // The land view row sizes the streamed grid. Daggerfall Unity applies it once, before play; this grid follows it live.
+  const state = new StreamingWorldState(landView.distance()); pipeline.keepPlaces('pixel', viewPixelCount(state.terrainDistance));   // and a whole view's worth of the pixels gone kept warm (scenes/placeHolds.js)
   const _tvSeaT = [0, 0, 0];
   /** The sea's surface in the scene (y) - Deep Waters' own, or the ground's clamp at OceanElevation; one for every pixel.
    *  FIELD BUGS 2026-10-08 (UNSTUCK-OUT's audit): declared here, beside `state`, not with the travel view far below - a
@@ -5602,6 +5589,19 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const queue = state.init(startPixel.x, startPixel.y);
   if (wod) wodSlots.step(startPixel.x, startPixel.y, state.terrainDistance, StreamingWorldState.onMap);   // AUDIT BRANCH (WoD) L1-3: the first UpdateWorld
   _wodArrival = wodArrivalOf(queue);   // WOD6: the first world is an InitWorld too
+  landView.attach({
+    state,
+    queue,
+    keepPlaces: pipeline.keepPlaces,
+    tearDown: (px, py) => {
+      destroyPixel(px, py);
+      _wodArrival.keys.delete(`${px},${py}`);
+    },
+    resized: (distance) => {
+      if (wod) for (const key of wodSlots.step(state.current.x, state.current.y, distance, StreamingWorldState.onMap).recycled) wodCarry.delete(key);
+      weatherFog = weatherFogRow(weather);
+    },
+  });
   // WD3: online, the homes' towns in their layouts before the first town is built (the ask went out at the boot's top)
   if (_homeLayoutsAsk) {
     status('reading the towns of the homes');
@@ -30291,7 +30291,7 @@ const _pixelOrder = [];   // NEAR-FIRST: the frame's pixel walk, nearest first -
       if (oceanHoles) ohFrame(dt);   // OH-B: OceanHoles.Update - its DefaultExecutionOrder(32002) puts it after every Update of the sea's own
     }
     };
-    frameDwTerrainPass();
+    frameDwTerrainPass(); landView.frame();   // the land view row, applied before the stream's step
     const wasMapPixel = { x: state.current.x, y: state.current.y };   // state.update overwrites it; PlayerGPS's lastMapPixelX/Y
     const r = state.update(cam.pos);
     const frameOriginShift = () => {   // PERF-V8

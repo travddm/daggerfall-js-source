@@ -224,11 +224,8 @@ export const LIVE = Object.freeze({
   'Map/DungeonMicMapQoL': 'src/ui/automap/automapWindow.js',
   'Map/DunMicMapInnerColor': 'src/ui/automap/automapWindow.js',
   'Map/DunMicMapBorderColor': 'src/ui/automap/automapWindow.js',
-  // D1: the streamed-grid radius (StreamingWorld.TerrainDistance,
-  // 1..4). The launcher row said "saved, but nothing reads it" while
-  // the world host ran the hardcoded default - the exact live-tier
-  // gap GUI/ShowOptionsAtStart taught this file to test for.
-  'Experimental/TerrainDistance': 'src/scenes/world.js',
+  // The streamed grid's radius (StreamingWorld.TerrainDistance, 1..4), followed while the world runs.
+  'Experimental/TerrainDistance': 'src/world/live-land-view.ts',
   // A2: the exterior automap - the four building-group colours
   // (ExteriorAutomap.cs:1482-1541) and the zoom memory pair
   // (window :460-461, :513-533).
