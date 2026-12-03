@@ -37,6 +37,7 @@ import {
   GIB_SPLASH_RATE, GIB_COUNT, DRIP_SPLASH_RATE,
 } from './bloodGibs.js';   // BLOOD1b: what a warhammer leaves of a body, and what a ceiling lets go of
 import { bloodAtlas, prewarmBloodAtlas, bloodDropletArt, BLOOD_DROP_RECORD, pickCell, bloodMarkKind, freshTint, dryStage, driedTint, wetAt, DRY_TICK, BLOOD_ATLAS_ARCHIVE, BLOOD_ATLAS_RECORD } from './bloodArt.js';   // BLOOD2f: and how wet a mark is   // BLOOD2b: the port's own art, made at boot, and how a mark dries
+import { ringCapacity, resizeBloodRing } from './blood-ring-size.js';   // the ring follows the gore tier while the game runs
 import { BLEED_RADIUS, BLEED_RATE, POOL_SIZE, POOL_SPREAD, POOL_STEPS, poolSizeAt } from './bloodBleed.js';   // BLOOD2c: a wounded body's drip and a corpse's spreading pool
 
 /** How far down a mark looks for something to stain. Blood spawns at
@@ -234,14 +235,8 @@ export function createBloodMarks({ renderer = null, collider = null, settings = 
    *  two, so it is its OWN list - the chunks' batch has one quad per
    *  entry and a drip in that list would draw a flying gib. */
   let _drips = [];
-  /** BLOOD1 AUDIT: DISPOSE IS TERMINAL. Without this, a `place` or a
-   *  `tick` arriving after teardown - a peer's blow landing over the
-   *  wire as the room goes, a splash whose art resolved late - would
-   *  run `ensure()` and mint a FRESH ring and a FRESH GPU batch on a
-   *  pool nobody will ever free again. That is the HARD1 fault this
-   *  arc has been careful about everywhere else, arrived at from the
-   *  other end: not a thing freed twice, but a thing built after its
-   *  owner had gone. */
+  /** Dispose is terminal: a `place` or a `tick` after teardown (a peer's blow landing as the room goes) would
+   *  otherwise run `ensure()` and build a ring and a GPU batch that nobody frees. */
   let _dead = false;
   /** The chunks' centre list, built ONCE per flight rather than per
    *  frame. Every entry is the chunk's own `pos` ARRAY, and gibStep /
@@ -290,15 +285,20 @@ export function createBloodMarks({ renderer = null, collider = null, settings = 
 
   function ensure() {
     if (_pool) return;   // BLOOD AUDIT 5: ONCE. A renderer whose batch came back empty used to re-mint the ring (and the mirror) on every drop
-    const cap = Math.max(1, Math.floor(settings?.capacity?.() ?? 1000));
-    // ONE SOURCE OF CHANCE for the whole pool: the ring spins each
-    // mark's own turn and the spray below picks where the drops land,
-    // and a test that wants either held still should not have to find
-    // two seams to hold.
+    const cap = ringCapacity(settings);
+    // One source of chance for the pool: the ring's turns and the spray's landings, so a test holds one seam.
     _pool = createBloodDecalPool({ capacity: cap, rng });
     _batch = renderer.createDecalBatch(cap);
     _mirror = new Float32Array(cap * DECAL_FLOATS);
     _dirty = [];
+  }
+  let _ringGeneration = settings?.generation?.();
+  /** The gore tier changes the ring's size while the game runs (resizeBloodRing): built again, its newest marks kept. */
+  function followRingSize() {
+    if (!_pool || settings?.generation?.() === _ringGeneration) return;
+    _ringGeneration = settings.generation();
+    const resized = resizeBloodRing({ pool: _pool, batch: _batch, renderer, capacity: ringCapacity(settings), rng, dirty: _dirty });
+    if (resized) ({ pool: _pool, batch: _batch, mirror: _mirror } = resized);
   }
   /** BLOOD2b: the atlas rides the renderer's texture cache - one upload
    *  for the page, whichever host asks first, LINEAR-sampled so a splat's
@@ -890,6 +890,7 @@ export function createBloodMarks({ renderer = null, collider = null, settings = 
     // alone, so a player who turned blood off mid-fight kept every mark
     // on the floor and watched the chunks finish their flight.
     if (!on()) return false;
+    followRingSize();
     let drew = false;
     const tex = markTexture();
     flush();   // BLOOD AUDIT 4: whatever a pass left in the mirror, before the buffer is read
