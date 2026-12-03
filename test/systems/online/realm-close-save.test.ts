@@ -91,10 +91,20 @@ async function playing() {
   return { svc, session, row, stored, win, doc, sent, timers, watch, play };
 }
 
-const settle = () =>
+const pause = (ms: number) =>
   new Promise((r) => {
-    setTimeout(r, 20);
+    setTimeout(r, ms);
   });
+
+/** Waits until `ready()` holds, or fails. The requests reach the Worker on the real clock, and a loaded runner can take
+ *  far longer than any fixed wait. */
+async function until(ready: () => boolean, what: string, ms = 5000) {
+  const deadline = Date.now() + ms;
+  while (!ready()) {
+    if (Date.now() > deadline) assert.fail(`still not after ${ms} ms: ${what}`);
+    await pause(5);
+  }
+}
 
 test("under the budget: the save packed ahead goes at pagehide with the seat's release, and no separate leave", async () => {
   const p = await playing();
@@ -109,7 +119,7 @@ test("under the budget: the save packed ahead goes at pagehide with the seat's r
   assert.ok(watch.closing, 'a closing save is ready');
   assert.equal(p.sent.length, 0, 'nothing sent before the page goes');
   p.win.dispatchEvent(new Event('pagehide'));
-  await settle();
+  await until(() => p.row().lease === null, 'the seat is released');
   assert.deepEqual(p.sent, ['PUT /v1/realm/' + p.session.id + '/data keepalive leave']);
   assert.deepEqual([p.row().seq, p.row().lease], [2, null], 'the save landed and the seat is free, in one request');
   assert.equal(JSON.parse((await p.stored()) ?? 'null').goldPieces, 160, 'the kill is in the realm');
@@ -129,7 +139,7 @@ test('a save that landed after the closing one was packed makes it stale: the pa
   assert.equal(watch.closing, null, 'never an older save over the record');
   p.sent.length = 0;
   watch.close();
-  await settle();
+  await until(() => p.row().lease === null, 'the seat is released');
   assert.deepEqual(p.sent, ['POST /v1/realm/leave keepalive']);
   assert.deepEqual([p.row().seq, p.row().lease], [2, null]);
 });
@@ -139,23 +149,24 @@ test('over the budget: no closing save; a changed save goes to the realm about o
   const watch = p.watch(16);
   p.play({ goldPieces: 140 });
   await watch.stage();
-  await settle();
   assert.equal(watch.overBudget, true);
   assert.equal(watch.closing, null);
+  await until(() => p.session.seq === 2, 'the session has the answer to the changed save');
   assert.deepEqual(p.sent, ['PUT /v1/realm/' + p.session.id + '/data'], 'the changed save, saved now');
   assert.equal(p.row().seq, 2);
   await watch.stage();
-  await settle();
+  // No condition marks a request that never goes, so this is a fixed pause. A slow runner can only miss a wrong send.
+  await pause(20);
   assert.equal(p.sent.length, 1, 'unchanged since it landed: nothing sent');
   p.timers.splice(0).forEach((t) => t.fn());
-  await settle();
+  await until(() => p.timers.length > 0, 'the next check is timed');
   assert.deepEqual(
     p.timers.map((t) => t.ms),
     [REALM_OVER_BUDGET_SAVE_MS],
     'checked once a minute while over the budget',
   );
   watch.close();
-  await settle();
+  await until(() => p.row().lease === null, 'the seat is released');
   assert.equal(p.sent.at(-1), 'POST /v1/realm/leave keepalive', 'the plain leave at close');
   assert.equal(p.row().lease, null);
 });
@@ -166,9 +177,9 @@ test('a page shown again from the back-forward cache takes the seat back, at the
   p.play({ goldPieces: 170 });
   await watch.stage();
   p.win.dispatchEvent(new Event('pagehide'));
-  await settle();
+  await until(() => p.row().lease === null, 'the closing save frees the seat');
   p.win.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
-  await settle();
+  await until(() => p.session.lost !== 'left', 'the session has the answer to its join');
   assert.equal(p.session.lost, null, 'joined again');
   assert.equal(p.session.seq, 2);
   assert.notEqual(p.row().lease, null);
@@ -179,7 +190,7 @@ test('the hidden page stages at once; a save the gate refuses stages nothing', a
   const watch = p.watch();
   p.doc.visibilityState = 'hidden';
   p.doc.dispatchEvent(new Event('visibilitychange'));
-  await settle();
+  await until(() => watch.closing != null, 'the closing save is packed');
   assert.ok(watch.closing, 'staged as the page hid');
   const refused = watchRealmClose({
     session: p.session,
