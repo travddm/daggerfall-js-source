@@ -1191,7 +1191,7 @@ async function registerTextureStoreNow({ warm }) {
   const { setWeaponWidgetSources } = await import('../combat/weapon/weaponWidgetAssets.js');   // WW1
   const { setDiverseWeaponsSources } = await import('../combat/diverseWeapons/diverseWeaponsAssets.js');   // DW1
   const { setDfmodSources } = await import('../systems/dfmodTextures.js');   // DFMOD1
-  const { installShippedTexturePacks } = await import('../systems/vanillaEnhanced/shipped-texture-packs.ts');
+  const { installShippedTexturePacks } = await import('../systems/shipped-texture-packs.ts');
   installShippedTexturePacks();   // the shipped mods and the detail choice, in one load order with the attached
   const names = await storedTextureNames();
   const n = setTextureReplacements(names, loadTextureFile);

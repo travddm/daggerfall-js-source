@@ -159,7 +159,7 @@ A texture mod has no code, only DFU's asset-injection names packed into a bundle
 - Load order follows DFU's `ModManager`: where two mods carry a name, the one loaded last wins, and a mod loads after
   its dependencies. A shipped pack (`systems/vanillaEnhanced/`) registers through the same door; a player's attached
   copy of the same mod shadows it. The shipped packs are on the door before a host asks for its first ground set
-  (`shipped-texture-packs.ts`, called by `scenes/shared.js` `ensureAudio` with no wait), as DFU's `ModManager`
+  (`systems/shipped-texture-packs.ts`, called by `scenes/shared.js` `ensureAudio` with no wait), as DFU's `ModManager`
   registers its mods at the Start state. A player's attached mods are read from the browser's store after that, so a
   ground set built before they land keeps the shipped or classic tiles for the session. The snow ground of the
   enhanced weather lane departs from this for its winter tiles ([time-and-weather.md](../systems/time-and-weather.md#enhanced-lane)).

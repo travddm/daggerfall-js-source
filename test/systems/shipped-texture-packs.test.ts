@@ -9,8 +9,8 @@ import { setPref } from '../../src/systems/uiPrefs.js';
 // Loaded by a computed path: the type pass for tests has no DOM library, and the hosts' shared module reaches modules
 // that need it.
 const SHARED = '../../src/scenes/shared.js';
-const VE_BASE = 'dfmod/vanilla enhanced - base.dfmod';
-// Daggerfall's temperate ground archive, which the Vanilla Enhanced Base carries as one texture array.
+const SHIPPED_GROUND_ARRAY = '302-TexArray';
+// Daggerfall's temperate ground archive, which the shipped base pack carries as one texture array.
 const TEMPERATE_GROUND = 302;
 const CHOSEN_DETAIL = 1024;
 
@@ -29,6 +29,6 @@ test('the boot seam answers the shipped ground and the chosen detail with no wai
   await booted.catch(() => null);
 
   assert.equal(source?.kind, 'array');
-  assert.equal(source?.key, VE_BASE);
+  assert.equal(source?.name, SHIPPED_GROUND_ARRAY);
   assert.equal(detail, CHOSEN_DETAIL);
 });
