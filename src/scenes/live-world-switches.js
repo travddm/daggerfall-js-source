@@ -128,6 +128,10 @@ export function createLiveWorldSwitches(host, { rows = WORLD_SWITCH_ROWS, genera
     get owed() {
       return host.swap.owed;
     },
+    /** The standing pixels (probes read what a build made of them). */
+    get built() {
+      return host.built;
+    },
   };
   if (pageHas('shot')) globalThis.__worldSwitches = api;
   return api;

@@ -895,7 +895,7 @@ export const FEATURES = Object.freeze([
     get note() { return t('features.realForests.note', 'Trees grow together in forests, with open grassland between them. Dungeons, ruins, shrines and camps '
       + 'are often hidden in the woods, and towns and farms stand in cleared fields. Deserts are unchanged. '
       + 'Off spreads the trees evenly, like the original.'); },
-    get effect() { return t('features.effect.landInSight', 'Takes effect at once. The land in sight changes within a few seconds. Online it is always on.'); },
+    get effect() { return t('features.effect.landInSight', 'Takes effect at once. The land in sight changes within half a minute. Online it is always on.'); },
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'realForests', initial: true, online: 'room' }),
   }),
@@ -924,7 +924,7 @@ export const FEATURES = Object.freeze([
     get title() { return t('features.tamrielLands.title', 'Lands of Tamriel'); },
     get note() { return t('features.tamrielLands.note', 'Each region past the Bay gets its own ground, plants and landmarks: Morrowind\'s ash and giant '
       + 'mushrooms, Black Marsh\'s Hist, Summerset\'s vineyards. Off keeps each climate\'s original look.'); },
-    get effect() { return t('features.effect.landInSight', 'Takes effect at once. The land in sight changes within a few seconds. Online it is always on.'); },
+    get effect() { return t('features.effect.landInSight', 'Takes effect at once. The land in sight changes within half a minute. Online it is always on.'); },
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'tamrielLands', initial: true, online: 'room' }),
   }),
@@ -952,7 +952,7 @@ export const FEATURES = Object.freeze([
     title: 'Clear roadsides',
     note: 'Trees, bushes, rocks and herbs keep off the roads and tracks, and no branch hangs over them. Off lets them '
       + 'grow up to the edge of the road, like the original.',
-    get effect() { return t('features.effect.landInSight', 'Takes effect at once. The land in sight changes within a few seconds. Online it is always on.'); },
+    get effect() { return t('features.effect.landInSight', 'Takes effect at once. The land in sight changes within half a minute. Online it is always on.'); },
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'roadVerges', initial: true, online: 'room' }),
   }),
@@ -966,7 +966,7 @@ export const FEATURES = Object.freeze([
     title: 'Blended climates',
     note: 'Where two climates meet, their ground, grass and trees mix across a wide, uneven border instead of changing '
       + 'along a straight line. Off changes them at a straight edge, like the original.',
-    get effect() { return t('features.effect.landInSight', 'Takes effect at once. The land in sight changes within a few seconds. Online it is always on.'); },
+    get effect() { return t('features.effect.landInSight', 'Takes effect at once. The land in sight changes within half a minute. Online it is always on.'); },
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'climateBlend', initial: true, online: 'room' }),
   }),

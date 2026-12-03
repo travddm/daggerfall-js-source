@@ -141,7 +141,7 @@ export function createPixelBuild(host) {
   // body that outran the stream) is drawn and solid only once the body is clear of it (player/lateSolid.js); the body
   // is the world's, the one its frame settles the gate with (none while a jump's landing builds - its law reads it whole)
   const late = lateSolidsOf(collider);
-  // TESA-LANDS: a pixel's ground set its zone's dress where the lands stand (`lands`, the build's value of the row)
+  // A pixel's ground set wears its zone's dress where the lands stand (`lands`, the build's value of the row)
   const landSetOf = (x, y, archive, lands) => (lands ? landGroundSet(x, y, archive, winterSetSnowless) : archive);   // the second audit: a snowless winter its summer's dress
   /** a 3x3 neighbour's set (k: (dz + 1) * 3 + (dx + 1), dx east, dz north - the map row py - dz): its own zone's dress
    *  where the 3x3 reads it (climateNeighbourIn - a Bay pixel's neighbour off the Bay wears the pixel's own, undressed) */
@@ -247,7 +247,7 @@ export function createPixelBuild(host) {
     }
   }
   async function buildPixelNow(px, py, { roadsRetry = false } = {}) {
-    breather.reset(); const { forests, verges, ecotones, lands } = worldSwitches.now;   // PERF7; the world switches, one value each for the whole build (scenes/live-world-switches.js)
+    breather.reset(); const { forests, verges, ecotones, lands } = worldSwitches.now;   // the world switches, one value each for the whole build (scenes/live-world-switches.js)
     // IC-SWAP-BEHIND (scenes/swapBehind.js): `key` the build's own (its buckets, cover, gates, hold and ledger - the behind
     // key while its pixel's view stands), `pkey` the pixel's (what stands in `built`, its carries, its stale sets)
     const pkey = `${px},${py}`, key = swap.keyFor(px, py), pipeline = holdPixel(key), { getGpuMesh, uploadRecord, uploadRecordFrame } = pipeline;   // FIELD BUGS 2026-10-04d PLACE-LRU: THE PIXEL'S HOLD, the host's three doors and `pipeline` itself shadowed for the whole build - its models, its flats and their frames, its climate's and its homes' swaps (remapSubMeshes / homeLookRemap take this `pipeline`) are held for THIS pixel, released by destroyPixel (or BUILD-FAIL1's ledger), and freed once no standing or kept place holds them. The mills' parts stay the host's (getWindmillMeshes, pinned): millParts outlives every pixel
