@@ -682,6 +682,49 @@ export function winterGroundSnowless(archive) {
   return s?.kind === 'array' && dfmodFileName(s.key) === SNOWLESS_FILE_NAME;
 }
 setSnowlessGround(winterGroundSnowless);   // SNOWLESS1: the weather's ground law and Snowfall read the door through climateSwaps
+
+/**
+ * The array the snow lane's twin takes its winter half from, or null where Daggerfall Unity's own lookup for the winter
+ * archive stands (groundSource).
+ *
+ * The snow lane is Enhanced Environments' departure from DFU. DFU swaps the whole ground to the winter set, but the lane
+ * keeps the summer set and draws each tile's winter picture wherever snow lies, beside summer tiles at a patch's edge.
+ * Sets from two packs then show two grains in one street: a 256-texel summer set beside 64-texel winter records that
+ * DFU's lookup takes from a pack loaded after it. So the winter half comes from the pack whose array dresses the summer
+ * ground, when that pack carries the winter archive's array at the archive's depth, and the ground keeps one grain. A
+ * player's own loose winter record 0 keeps DFU's lookup, as it does everywhere. So does the Snowless add-on, so that the
+ * drawn winter ground is snowless exactly when winterGroundSnowless says it is.
+ * @param {number} summer the summer ground archive
+ * @param {number} winter its winter archive
+ * @param {number} depth the winter archive's record count
+ * @returns {{ kind: 'array', key: string, name: string, depth: number } | null}
+ */
+export function twinWinterArray(summer, winter, depth) {
+  const summerSource = groundSource(summer);
+  if (summerSource?.kind !== 'array') return null;
+  if (looseTextureExists(Number(winter), 0, 0)) return null;
+  if (winterGroundSnowless(winter) || dfmodFileName(summerSource.key) === SNOWLESS_FILE_NAME) return null;
+  const summerPack = _prio.find((mod) => mod.key === summerSource.key);
+  const winterArray = summerPack?.arrays.get(Number(winter));
+  if (!winterArray || winterArray.depth !== depth) return null;
+  const winterSource = groundSource(winter);
+  if (winterSource?.kind === 'array' && winterSource.key === summerSource.key) return null;   // DFU's lookup already takes it
+  return { kind: 'array', key: summerSource.key, name: winterArray.name, depth: winterArray.depth };
+}
+
+/**
+ * What a ground set is built from, and the name the ground cache keeps it under: DFU's lookup for `archive`, or for the
+ * snow lane's winter half (`pairedWith`, its summer archive) the summer pack's array where twinWinterArray finds one.
+ * The two are cached apart, so the classic lane's winter set never answers for the twin's winter half.
+ * @param {number} archive
+ * @param {number} depth the archive's record count
+ * @param {number | null | undefined} pairedWith
+ */
+function groundSetFor(archive, depth, pairedWith) {
+  const paired = pairedWith == null ? null : twinWinterArray(pairedWith, archive, depth);
+  if (paired) return { source: paired, cacheName: `${archive}~${paired.key}` };
+  return { source: groundSource(archive), cacheName: String(archive) };
+}
 /** A mod or a loose pack dresses the archive's ground in some way (its array, or any of its records), behind the gate. */
 export const hasDfmodGround = (archive, recordCount = 56) => !!groundSource(archive) || recordOwners(archive, recordCount).some(Boolean);
 
@@ -734,32 +777,33 @@ const classicLayer = (tex, r) => tex.getColor32(tex.getDFBitmap(r, 0), 0);
  * `{ width, height, colors }` shape, bottom row first (getColor32's order) - or null when the classic set stands: the
  * gate is shut, nothing dresses the archive, or nothing would decode. The classic records size the set when no
  * record 0 is replaced and stand for a record nothing replaces. `decode` turns a loose PNG's bytes into a top-down
- * picture (the browser's decodePng).
+ * picture (the browser's decodePng). `pairedWith`, the summer archive when the set is the snow lane's winter half
+ * (groundSetFor).
  */
-export function dfmodGroundLayers(archive, tex, { decode = decodePng } = {}) {
+export function dfmodGroundLayers(archive, tex, { decode = decodePng, pairedWith = null } = {}) {
   const n = tex?.recordCount ?? 0;
-  const studio = n ? studioRecordsOf(archive).filter((r) => r < n) : [];   // STUDIO1: the studio's records, worn with the gate shut too
+  const studio = n ? studioRecordsOf(archive).filter((r) => r < n) : [];   // the studio's records are worn with the gate shut too
   if (!n || (!textureReplacementEnabled() && !studio.length)) return Promise.resolve(null);
-  const id = `${Number(archive)}:${n}:${looseTextureGeneration()}${studio.length ? `:${textureTierEpoch()}` : ''}`;
+  const ground = groundSetFor(Number(archive), n, pairedWith);
+  const id = `${ground.cacheName}:${n}:${looseTextureGeneration()}${studio.length ? `:${textureTierEpoch()}` : ''}`;
   const hit = _groundCache.get(id);
-  _groundCache.delete(id);   // AUDIT VE P2: re-entered last - the Map's order is the cache's recency
+  _groundCache.delete(id);   // re-entered last: the Map's order is the cache's recency
   if (hit) { _groundCache.set(id, hit); return hit; }
-  for (const k of _groundCache.keys()) if (k.startsWith(`${Number(archive)}:`)) _groundCache.delete(k);   // a set built off an older loose pick
-  // AUDIT VE R12: a set that lost a picture to a failure (a dropped fetch, a decode that threw) is answered, not kept -
-  // the next ask builds it again rather than the failure standing for the page
-  const answer = groundLayers(Number(archive), tex, decode).then((set) => (studio.length ? studioGround(Number(archive), tex, set, studio, decode) : set)).then(({ layers, whole }) => {
+  for (const k of _groundCache.keys()) if (k.startsWith(`${ground.cacheName}:`)) _groundCache.delete(k);   // a set built off an older loose pick
+  // A set that lost a picture to a failure (a dropped fetch, a decode that threw) is answered, not kept: the next ask
+  // builds it again rather than the failure standing for the page.
+  const answer = groundLayers(Number(archive), tex, decode, ground.source).then((set) => (studio.length ? studioGround(Number(archive), tex, set, studio, decode) : set)).then(({ layers, whole }) => {
     if (!whole && _groundCache.get(id) === answer) _groundCache.delete(id);
     return layers;
   });
   _groundCache.set(id, answer);
-  while (_groundCache.size > GROUND_CACHE_SETS) _groundCache.delete(_groundCache.keys().next().value);   // AUDIT VE P2: the least recently asked goes
+  while (_groundCache.size > GROUND_CACHE_SETS) _groundCache.delete(_groundCache.keys().next().value);   // the least recently asked set goes
   return _groundCache.get(id);
 }
 
-/** The set and whether every picture it asked for came (`whole`) - AUDIT VE R12. */
-async function groundLayers(archive, tex, decode) {
+/** The set built from `src` (groundSetFor), and whether every picture it asked for came (`whole`). */
+async function groundLayers(archive, tex, decode, src) {
   const n = tex.recordCount;
-  const src = groundSource(archive);
   if (src?.kind === 'array') {
     // TryImportTextureArray: the array at the archive's depth is the set (`textureArray.depth == depth`); one of
     // another depth is refused there (logged) and the records are sought instead
@@ -767,8 +811,9 @@ async function groundLayers(archive, tex, decode) {
       const b = await bundleFor(src.key);
       if (b?.layers) {
         try {
-          // AUDIT VE R12: a slice that would not load answers null (the shipped pack's are files, one by one) and stands
-          // as the classic record, as a record-built set's missing record does - one dropped fetch cost the climate
+          // A slice that would not load answers null (the shipped pack's are files, one by one) and stands as the
+          // classic record, as a record-built set's missing record does, so one dropped fetch costs a tile, not the
+          // climate.
           const imgs = await b.layers(src.name);
           const first = imgs?.find(Boolean);
           if (imgs?.length === n && first && imgs.every((i) => !i || (i.width === first.width && i.height === first.height))) {
@@ -780,7 +825,7 @@ async function groundLayers(archive, tex, decode) {
     }
     console.warn(`[dfmod] ${src.name}: expected depth ${n} but got ${src.depth} - the records are sought instead`);
   }
-  const owners = recordOwners(archive, n, src?.pack ?? null);   // ALIKR1: a loose pack's set is its own records
+  const owners = recordOwners(archive, n, src?.pack ?? null);   // a loose pack's set is its own records
   if (!owners.some(Boolean)) return { layers: null, whole: true };
   // the records decode a few at once, as an archive's preload does (PRELOAD_CONCURRENCY) - 56 PNGs of an HD pack
   // decoded together would hold every one of them at once
@@ -788,7 +833,7 @@ async function groundLayers(archive, tex, decode) {
   let next = 0;
   const lane = async () => { while (next < n) { const r = next++; if (owners[r]) pics[r] = await recordPicture(archive, r, owners[r], decode); } };
   await Promise.all(Array.from({ length: Math.min(PRELOAD_CONCURRENCY, n) }, lane));
-  const whole = owners.every((o, r) => !o || !!pics[r]);   // AUDIT VE R12: every record a tier carries came
+  const whole = owners.every((o, r) => !o || !!pics[r]);   // every record a tier carries came
   if (!pics.some(Boolean)) return { layers: null, whole };
   const size = pics[0] ?? classicLayer(tex, 0);
   return { layers: pics.map((p, r) => (p && p.width === size.width && p.height === size.height ? p : classicAt(classicLayer(tex, r), size.width, size.height))), whole };

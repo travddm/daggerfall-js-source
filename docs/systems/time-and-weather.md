@@ -170,6 +170,17 @@ preference:
   share of precipitation (`snowShareOf`) and feeds the snowpack. It does not feed the survival arc's felt temperature.
 - `src/systems/weather/snowpack.js` integrates snow water over the weather map's history with the air model, and gives
   snowlines that `src/render/snowCoverGlsl.js` reads.
+- The snow ground keeps each pixel on its summer ground set and draws the winter tile where snow lies. Both sets go into
+  one tile array, the twin (`src/scenes/groundSets.js`, `twinLayers` in `src/scenes/snowCoverHost.js`). The winter
+  half comes from the pack whose array dresses the summer ground, when that pack carries the winter archive's array at
+  the archive's depth (`twinWinterArray` in `src/systems/dfmodTextures.js`), so the ground has one texel size in and
+  out of the snow. Daggerfall Unity's own lookup stands for a player's loose winter record 0, for the add-on that clears
+  snow from the winter ground (`winterGroundSnowless`), for a winter array of another depth, and for a summer half
+  built before the packs were ready (`makeSet` in `groundSets.js`). With the default packs, the winter tiles under snow
+  are the summer pack's, not the 64-texel winter records of the pack loaded after it.
+- An all-64-texel ground stays reachable: Classic on the Texture Overhaul card, or the summer pack switched off. Off the
+  snow ground (`?snowground=off`, or Enhanced environments off) the whole ground swaps to the winter set by Daggerfall
+  Unity's own lookup, as Daggerfall Unity does, so the winter pack loaded last dresses it.
 
 Lane gates in `weatherSim.js` (`weatherFieldOn`, `weatherMapOn`, `snowGroundLawOn`, `precipLawOn`,
 `weatherEvolutionOn`) are read per call. Each has a URL switch: `?wxfield=off`, `?wxmap=off`, `?snowground=off`,

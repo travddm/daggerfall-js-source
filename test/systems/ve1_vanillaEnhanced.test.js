@@ -281,8 +281,8 @@ test('VE2 the records\' set: record 0\'s size, else the classic; a record of ano
 test('VE2 the hosts: the two terrain hosts hand the classic file and upload what comes back; the interior and dungeon hosts draw no ground (THE FOUR HOSTS)', () => {
   assert.match(src('scenes/exterior.js'), /const modLayers = await dfmodGroundLayers\(groundArchive, groundTex\);[\s\S]{0,400}?renderer\.uploadTileArray\(groundArchive, modLayers \? layers : markPuddleWater\(layers\)\);/, 'scenes/exterior.js');
   // and uploads the set - or on the snow lane its twin, the two as one array - once
-  assert.match(src('scenes/groundSets.js'), /const modLayers = await dfmodGroundLayers\(archive, tex\), classic = \[\];/, 'scenes/groundSets.js');
-  assert.match(src('scenes/groundSets.js'), /const layers = winter == null \? own\.layers : twinLayers\(own\.layers, \(await groundLayersOf\(winter, await getTexture\(winter\)\)\)\.layers\);\n\s+await stepsBreathing\(renderer\.uploadTileArraySteps\(key, layers\), breathe\);/, 'scenes/groundSets.js');
+  assert.match(src('scenes/groundSets.js'), /const modLayers = await dfmodGroundLayers\(archive, tex, \{ pairedWith \}\), classic = \[\];/, 'scenes/groundSets.js');
+  assert.match(src('scenes/groundSets.js'), /const layers = winter == null \? own\.layers : twinLayers\(own\.layers, \(await groundLayersOf\(winter, await getTexture\(winter\), pairedWith\)\)\.layers\);\n\s+await stepsBreathing\(renderer\.uploadTileArraySteps\(key, layers\), breathe\);/, 'scenes/groundSets.js');
   assert.match(src('scenes/world.js'), /const \{ loadGroundSet \} = createGroundSets\(\{ renderer, getTexture, labGrass, breathe: \(\) => breather\.breathe\(\),/, 'scenes/world.js wires it');
   const uploaders = readdirSync(new URL('../../src/scenes/', import.meta.url), { recursive: true }).filter((f) => f.endsWith('.js') && /uploadTileArray(Steps)?\(/.test(src(`scenes/${f}`)));
   assert.deepEqual(uploaders.sort(), ['exterior.js', 'groundSets.js'], 'worldModes.js (interiors) and dungeonContext.js have no ground to dress');

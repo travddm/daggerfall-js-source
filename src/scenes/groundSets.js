@@ -49,12 +49,13 @@ export function createGroundSets({ renderer, getTexture: archiveTexture, labGras
   const dressOf = (key) => landOf(key)?.ground ?? null;
   const getTexture = (key) => archiveTexture(fileOf(key));
   const classicOf = (tex) => { const l = []; for (const r of CLASS_RECORDS) if (r < tex.recordCount) l[r] = tex.getColor32(tex.getDFBitmap(r, 0), 0); return l; };   // the exposure's records alone
-  /** A ground archive's layers as they are drawn (a texture mod's set first, GROUND1/VE2: TextureReader.GetTerrainTextureArray),
-   *  puddles marked (WATER-PUDDLE: a puddle record's water in its layer's alpha; GROUND1-W: a mod's set takes their shapes
-   *  from the classic records) - `modLayers` the mod's own, null for none. OW-HITCH: marked a record a breath, and the
-   *  classic marks kept as the grass's own (`groundPuddles`). */
-  const groundLayersOf = async (archive, tex) => {
-    const modLayers = await dfmodGroundLayers(archive, tex), classic = [];
+  /** A ground archive's layers as they are drawn: a texture mod's set first (TextureReader.GetTerrainTextureArray), with
+   *  the puddles marked (a puddle record's water in its layer's alpha; a mod's set takes their shapes from the classic
+   *  records). `modLayers` is the mod's own set, null for none. The marks run a record a breath, and the classic marks
+   *  are kept as the grass's own (`groundPuddles`). `pairedWith` is the summer archive when this set is a twin's winter
+   *  half (dfmodTextures.js twinWinterArray). */
+  const groundLayersOf = async (archive, tex, pairedWith) => {
+    const modLayers = await dfmodGroundLayers(archive, tex, { pairedWith }), classic = [];
     for (let r = 0; r < tex.recordCount; r++) classic.push(tex.getColor32(tex.getDFBitmap(r, 0), 0));
     const marked = await stepsBreathing(markPuddleWaterSteps(classic), breathe);
     if (!groundPuddles.has(archive)) groundPuddles.set(archive, marked);   // WATER-PUDDLE: the blades ask the mask the pass draws by
@@ -65,20 +66,26 @@ export function createGroundSets({ renderer, getTexture: archiveTexture, labGras
   /** A set's layers made and uploaded (its twin's, `winter`, with it), its grass means kept - once a key. */
   const makeSet = async (key, groundArchive, groundTex, winter) => {
     const own = await groundLayersOf(fileOf(groundArchive), groundTex);
-    // TESA-LANDS: a zone's dress over the layers as they are drawn, at the pack's exposure against the classic records, on
-    // the dress's worker (else a band of a record a breath) - and the set drawn is the dress (its grass's colours are its
-    // own, below and DRESSED_MEANS)
+    // The winter half is paired only with a summer half that a pack dressed. A set built before the texture packs are
+    // ready is Daggerfall's own records, and pairing its winter half with a pack that became ready meanwhile would give
+    // the two halves two grains again.
+    const pairedWith = own.modLayers ? fileOf(groundArchive) : null;
+    // A zone's dress goes over the layers as they are drawn, at the pack's exposure against the classic records, on the
+    // dress's worker (else a band of a record a breath). The set drawn is then the dress, and its grass's colours are
+    // its own (below, and DRESSED_MEANS).
     const dress = dressOf(groundArchive);
     if (dress) {
       own.layers = await dresser().dress(own.layers, dress, own.modLayers ? setExposure(own.modLayers, classicOf(groundTex)) : 1, breathe);
       own.modLayers = own.layers;
       DRESSED_MEANS.set(groundArchive, own.layers.map(tileMeanColour));
     }
-    const layers = winter == null ? own.layers : twinLayers(own.layers, (await groundLayersOf(winter, await getTexture(winter))).layers);
-    await stepsBreathing(renderer.uploadTileArraySteps(key, layers), breathe);   // OW-HITCH: a few layers a breath
-    // AUDIT GRASS-LIT2 B2: the grass's colours off THESE layers - the ones drawn - and not a second ask of the mod
-    // door, whose cache a mod indexed mid-session empties (another decode, maybe another mod's tiles than these)
-    if (dress) groundDrawnMeans.set(groundArchive, DRESSED_MEANS.get(groundArchive));   // TESA-LANDS: a dress's colours are its own whatever the grass - and no mod door is asked of a key that names none (the second audit: the means taken once, above, never again off the same layers)
+    // The winter half comes from the summer ground's pack where that pack has one, so both halves share one grain.
+    const layers = winter == null ? own.layers : twinLayers(own.layers, (await groundLayersOf(winter, await getTexture(winter), pairedWith)).layers);
+    await stepsBreathing(renderer.uploadTileArraySteps(key, layers), breathe);   // a few layers a breath
+    // The grass's colours come off these layers, the ones drawn, and not from a second ask of the mod door, whose cache
+    // a mod indexed mid-session empties (another decode, maybe another mod's tiles than these).
+    // A dress's colours are its own whatever the grass, taken once above; no mod door is asked of a zone's key.
+    if (dress) groundDrawnMeans.set(groundArchive, DRESSED_MEANS.get(groundArchive));
     else if (labGrass) groundDrawnMeans.set(groundArchive, own.modLayers ? own.modLayers.map(tileMeanColour) : null);
   };
   const loadGroundSet = async (groundArchive, hold, winter = null) => {
