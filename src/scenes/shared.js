@@ -109,6 +109,7 @@ import { audio } from '../systems/audio.js';
 import { messageBox } from '../systems/notify.js';   // ENH-NOTICE3: the one door every DaggerfallUI.MessageBox goes through - the infection's popup names the KIND, never the host's window
 
 import { getBytes, forgetBytes, storedMusicNames, loadMusicFile, registerTextureStore, registerMorrowindData } from './dataSource.js';   // M-EXT/M-TEX: the player's own packs
+import { installShippedTexturePacks } from '../systems/shipped-texture-packs.ts';
 
 /** The data seam every scene uses - delegates to the ARENA2 data
  *  source (memory -> IndexedDB -> network); signature unchanged. */
@@ -1440,10 +1441,9 @@ export function ensureAudio(fetch = fetchBytes) {
   installRoleplayRealismItems();
   installRoleplayRealism();   // RR1: the formula overrides, the guild classes, the hooks - once, in InitMod's order   // RRI1: the fourteen rows and the twenty patches before anything mints, the 280 sprites on the door
   installEnemyExpansion();   // DEX1: BestiaryMod.Start - after every Init above (RR's enemy appearance among them), as DFU runs a MonoBehaviour's Start
-  // AUDIT VE R2: the texture store's ONE registration (dataSource.js registerTextureStore) - the loose pack, Seasons of
-  // the Iliac Bay (SIB1), Weapon Widget (WW1), Diverse Weapons (DW1) and every attached .dfmod from its stored index
-  // (DFMOD1/DFMOD2), the shipped mods first (VE4), before the first archive loads (the hosts await it), warmed. This
-  // seam kept a copy of it with a `?nomods` rule of its own; the rule is the door's now (dfmodTextures.js noModsPage).
+  // The shipped packs go on the door with no await: the host's first ground set, kept for the session, can be asked
+  // for before the store's registration (dataSource.js registerTextureStore, not awaited by the hosts) lands.
+  installShippedTexturePacks();
   const textures = registerTextureStore().catch(() => 0);
   // STUDIO1: the studio's pictures (public/art/studio/) on the texture door's vendor tier - this answers at their
   // registration; an archive's first load waits for it (a bounded while), and the port's own decode after it, a picture

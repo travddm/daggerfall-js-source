@@ -1190,11 +1190,9 @@ async function registerTextureStoreNow({ warm }) {
   const { setSeasonsSources } = await import('../systems/seasonsIliacBayAssets.js');
   const { setWeaponWidgetSources } = await import('../combat/weapon/weaponWidgetAssets.js');   // WW1
   const { setDiverseWeaponsSources } = await import('../combat/diverseWeapons/diverseWeaponsAssets.js');   // DW1
-  const { setDfmodSources, setDfmodDetailSource } = await import('../systems/dfmodTextures.js');   // DFMOD1
-  const { installVanillaEnhancedPack } = await import('../systems/vanillaEnhanced/vanillaEnhancedPack.js');   // VE4
-  const { getPref } = await import('../systems/uiPrefs.js');
-  setDfmodDetailSource(() => getPref('dfmodTextureDetail'));   // DFMOD2: the packs card's detail choice
-  installVanillaEnhancedPack();   // VE4: the shipped mods, in one load order with the attached
+  const { setDfmodSources } = await import('../systems/dfmodTextures.js');   // DFMOD1
+  const { installShippedTexturePacks } = await import('../systems/shipped-texture-packs.ts');
+  installShippedTexturePacks();   // the shipped mods and the detail choice, in one load order with the attached
   const names = await storedTextureNames();
   const n = setTextureReplacements(names, loadTextureFile);
   setWeaponWidgetSources(names, loadTextureFile);   // WW1: Weapon Widget's bundle, its double-scale textures

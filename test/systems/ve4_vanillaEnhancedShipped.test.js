@@ -279,7 +279,7 @@ test('VE4 the card over the shipped pack: Vanilla Enhanced is a fresh game\'s lo
 
 test('VE4 wiring: the store\'s one registration puts the pack in before the attached register, and the boot seam calls it; the packs card lists it before any host boots; the paper doll\'s HD compose waits for a mod carrying doll art (AUDIT VE R13)', () => {
   assert.match(src('scenes/shared.js'), /const textures = registerTextureStore\(\)/);
-  assert.match(src('scenes/dataSource.js'), /installVanillaEnhancedPack\(\);   \/\/ VE4[^\n]*\n\s+const names = await storedTextureNames\(\);/);
+  assert.match(src('scenes/dataSource.js'), /installShippedTexturePacks\(\);   \/\/[^\n]*\n\s+const names = await storedTextureNames\(\);/);
   assert.match(src('ui/enhanced/enhancedMenu.js'), /function packsCard\(\) \{\n[^\n]*\n\s+installVanillaEnhancedPack\(\);/);
   assert.match(src('ui/paperDoll.js'), /const composeScale = \(\) => \(dfmodCarriesDollArt\(\) \? PAPERDOLL_HD_SCALE : 1\);/);
   assert.match(src('systems/vanillaEnhanced/vanillaEnhanced.js'), /const doorMods = \(\) => \{ installVanillaEnhancedPack\(\); return attachedDfmods\(\); \};/);
