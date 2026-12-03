@@ -44,8 +44,8 @@ const WORDS = {
     t(
       'menu.settings.classicRendering.effect',
       'Classic and the standard look each keep their own graphics settings, and a change made in one stays with it. ' +
-        'Land view, lighting, the sky, the grass and interior walls change the next time you start the game from the ' +
-        'main menu.',
+        'Land view, lighting, the sky and the grass change the next time you start the game from the main menu. ' +
+        'Interior walls change at the next building you enter.',
     ),
   off: (): string => t('menu.toggle.off', 'Off'),
   on: (): string => t('menu.toggle.on', 'On'),

@@ -44,6 +44,8 @@ export function createPlaceHolds({ free, kept = PLACES_KEPT }) {
   const keep = { ...kept };
   const shelves = new Map();   // kind -> Map(place key -> hold), oldest first: the places gone and kept
   let live = 0;
+  /** How many places of each kind stand now. A cache change that must wait until no building stands reads it. */
+  const liveByKind = new Map();
 
   const add = (what, key) => { const m = held[what]; m.set(key, (m.get(key) ?? 0) + 1); };
   const sub = (what, key) => {
@@ -91,6 +93,7 @@ export function createPlaceHolds({ free, kept = PLACES_KEPT }) {
   /** A place's hold: what it asks for, held while it stands and while it is kept. */
   function place(kind, key) {
     live++;
+    liveByKind.set(kind, (liveByKind.get(kind) ?? 0) + 1);
     const h = {
       kind, key, state: 'live',
       holds: { mesh: new Set(), tex: new Set(), tile: new Set() },
@@ -107,6 +110,7 @@ export function createPlaceHolds({ free, kept = PLACES_KEPT }) {
       release() {
         if (h.state !== 'live') return;
         live--;
+        liveByKind.set(kind, liveByKind.get(kind) - 1);
         h.state = 'kept';
         let shelf = shelves.get(kind);
         if (!shelf) shelves.set(kind, (shelf = new Map()));
@@ -157,7 +161,7 @@ export function createPlaceHolds({ free, kept = PLACES_KEPT }) {
       const keptBy = {};
       for (const [kind, shelf] of shelves) keptBy[kind] = shelf.size;
       return {
-        live, kept: keptBy,
+        live, liveBy: Object.fromEntries(liveByKind), kept: keptBy,
         held: { mesh: held.mesh.size, tex: held.tex.size, tile: held.tile.size },
         pinned: { mesh: pinned.mesh.size, tex: pinned.tex.size, tile: pinned.tile.size },
       };

@@ -262,7 +262,7 @@ export function createSkyController(gl, params) {
   // the same map. `?clouds=off` gives the mod its own sheets back.
   const cloudsDoor = params.get('clouds');
   const clouds = enhancedLane && cloudsDoor !== 'off'
-    ? new VolumetricClouds(gl, Object.hasOwn(CLOUD_QUALITY, cloudsDoor) ? cloudsDoor : (Object.hasOwn(CLOUD_QUALITY, getPref('cloudQuality')) ? getPref('cloudQuality') : 'default'), [0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight]) : null;
+    ? new VolumetricClouds(gl, Object.hasOwn(CLOUD_QUALITY, cloudsDoor) ? cloudsDoor : (Object.hasOwn(CLOUD_QUALITY, getPref('cloudQuality')) ? getPref('cloudQuality') : 'default'), [0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight], { followPref: !Object.hasOwn(CLOUD_QUALITY, cloudsDoor) }) : null;
   if (clouds && enhancedSky) enhancedSky.cloudsExternal = true;
   if (clouds) clouds.testCellSpec = params.get('cloudcell');   // WEATHER2c: `?cloudcell=<weather>[,<ahead>[,<radius>]]` - one static cell, for the eye and the probe
   const dynamicSky = dynamicOn ? new DynamicSkiesRenderer(gl) : null;

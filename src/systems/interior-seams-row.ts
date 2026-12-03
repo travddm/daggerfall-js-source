@@ -50,13 +50,10 @@ export const INTERIOR_SEAMS_ROW: InteriorSeamsRow = Object.freeze({
       'Inside buildings, walls, floors and ceilings meet with no thin gap, and closed doors fill their frames. Off shows the gaps of the original models.',
     );
   },
-  // Doors and the slit fill are read at each building (scenes/interiorContext.js); the wall models are built once a
-  // page and kept (world/interior/interior-model-patches.js).
+  // Doors and the slit fill are read at each building (scenes/interiorContext.js); the kept wall models are let go
+  // before the next building is built (world/interior/live-interior-seams.js).
   get effect() {
-    return t(
-      'features.interiorSeams.effect',
-      'Doors and the thin slits change at the next building you enter. Walls, floors and ceilings change the next time you start the game from the main menu.',
-    );
+    return t('features.interiorSeams.effect', 'Takes effect at the next building you enter.');
   },
   kinds: Object.freeze(['enhanced', 'classic']),
   control: Object.freeze({

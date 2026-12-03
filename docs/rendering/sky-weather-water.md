@@ -32,7 +32,8 @@ under decision 104 its look stays reachable by loading the mod.
 ## Volumetric clouds
 
 `src/render/volumetricClouds.js` (`VolumetricClouds`) draws a ray-marched cloud layer between two altitudes, on the
-enhanced lane unless `?clouds=off`. Quality follows the `cloudQuality` preference (or `?clouds=<quality>`).
+enhanced lane unless `?clouds=off`. Quality follows the `cloudQuality` preference while the game runs
+(`src/render/cloud-quality.js`), or `?clouds=<quality>`, which holds the tier for the page.
 
 - Density comes from two tiling 3D noise volumes made on the GPU by `src/render/cloudNoise.js`: a 128³ shape volume
   (Perlin-Worley plus Worley octaves) and a 32³ detail volume.
