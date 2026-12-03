@@ -12,7 +12,7 @@
 // BLOOD AUDIT 4 said plainly that the capacity and the density were
 // read from two keys no row wrote; BLOOD2g retired those keys for the
 // one `blood-gore` tier below. Every key here has a registry row now.
-import { getPref } from '../../systems/uiPrefs.js';
+import { getPref, prefsGeneration } from '../../systems/uiPrefs.js';
 import { pageParam } from '../../systems/pageQuery.js';   // PERF-URL: the page's query, parsed once a search
 
 export const BLOOD_PREF = 'blood-marks';
@@ -34,12 +34,10 @@ export const bloodMarksOn = (search = globalThis.location?.search ?? '') =>
  *  ever wrote (BLOOD AUDIT 4 said so plainly); those keys are retired,
  *  and the dial is the registry's `blood-gore` row.
  *
- *  The ring is ALLOCATED to the tier's count when a pool is first
- *  built and never grows, so the cost of blood is decided here and
- *  cannot rise during a fight: the amount takes effect at once, the
- *  count when the game is next reloaded (the streaming world, the
- *  exterior and the interiors build their pools once a page; a dungeon
- *  builds its own on entry and takes the tier then - BLOOD AUDIT 5). */
+ *  The ring is allocated to the tier's count and never grows during a
+ *  fight, so the cost of blood is decided here. Both numbers take effect
+ *  at once: a new tier builds each host's ring again at its count
+ *  (blood-ring-size.js), keeping the newest marks. */
 export const BLOOD_GORE_PREF = 'blood-gore';
 export const GORE_TIERS = Object.freeze({
   light: Object.freeze({ density: 0.5, capacity: 300 }),
@@ -97,6 +95,8 @@ export const bloodDecalDeps = Object.freeze({
   capacity: bloodCapacity,
   density: bloodDensity,
   overkill: bloodOverkillOn,
+  // the prefs' change counter: a ring reads the tier's count again only when it moved
+  generation: prefsGeneration,
   // BLOOD5: a spray's drops FLY to their marks (bloodMarks' flight) - in
   // every host that takes this bag; a pin's own bag leaves it out and
   // gets its marks at once
