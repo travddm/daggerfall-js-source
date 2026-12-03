@@ -7,11 +7,13 @@
 // winter halves at one size, the snow wears that set's own winter grass record, tiled at the ground's tile size: the
 // snow and the ground beside it then have one grain. Elsewhere it keeps the mod's albedo. This departs from DFU with
 // Snowfall, which keeps the mix; it belongs to Snowfall on the snow lane, and Daggerfall's own ground (the Classic
-// texture choice, or Vanilla Enhanced Base off) keeps the mod's picture.
+// texture choice, or the default ground pack switched off) keeps the mod's picture.
 //
 // The picture is taken from the layers the ground set uploaded (scenes/groundSets.js makeSet), never from the texture
 // door: a set built before the packs were ready is Daggerfall's own records, and a 256-pixel snow over it would be the
 // same mix the other way round.
+
+import { getWorldClimateSettings } from '../formats/mapsFile.js';
 
 /** The ground record the picture is: Daggerfall's grass (DFU TerrainTexturing.cs `const byte grass = 2`). Its winter
  *  record is the snow-covered grass, snow from edge to edge in Snowfall's own surface masks. */
@@ -54,6 +56,24 @@ export function keepTwinSnowPicture(summerArchive, summerHalf, winterHalf) {
 export function twinSnowPicture(summerArchive) {
   return pictures.get(summerArchive) ?? null;
 }
+
+/**
+ * The picture for the ground of the climate at `climateIndex` (the map's climate index), read each frame: the ground set
+ * is built after the climate is first met, and built again when its pack changes. A neighbouring climate's ground
+ * under the same snow keeps this climate's picture.
+ * @param {number} climateIndex
+ * @returns {GroundLayer | null}
+ */
+export function twinSnowPictureOfClimate(climateIndex) {
+  if (climateIndex !== lastClimate.index) {
+    lastClimate.index = climateIndex;
+    lastClimate.groundArchive = getWorldClimateSettings(climateIndex)?.groundArchive ?? -1;
+  }
+  return twinSnowPicture(lastClimate.groundArchive);
+}
+
+/** The last climate asked and its ground archive: the climate settings are a new object each time they are read. */
+const lastClimate = { index: Number.NaN, groundArchive: -1 };
 
 /** Test seam. */
 export function _resetTwinSnowPictures() {

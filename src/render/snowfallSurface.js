@@ -35,7 +35,7 @@ export class SnowfallSurface {
     this.albedo = null;
     /** @type {WebGLTexture | null} the ground pack's snow picture (setGroundPicture), worn over the albedo */
     this.groundPicture = null;
-    /** @type {{ width: number, height: number, colors: Uint8Array } | null} the picture it was made from */
+    /** @type {{ width: number, height: number, colors: Uint8Array } | null | undefined} the picture it was made from */
     this.groundPictureSource = null;
     this.local = null;
     this.mid = null;
@@ -75,7 +75,8 @@ export class SnowfallSurface {
    * The ground pack's own snow picture (scenes/twin-snow-picture.js), worn in place of the mod's albedo and tiled at
    * the ground's tile size, so the snow has the grain of the ground beside it. Null goes back to the mod's albedo at
    * its own Surface.TextureWorldSize. The same picture again uploads nothing.
-   * @param {{ width: number, height: number, colors: Uint8Array } | null} picture bottom row first, as the albedo
+   * @param {{ width: number, height: number, colors: Uint8Array } | null | undefined} picture bottom row first, as
+   *   the albedo
    */
   setGroundPicture(picture) {
     if (picture === this.groundPictureSource) return;
@@ -175,10 +176,13 @@ export class SnowfallSurface {
   /**
    * Upload what the runtime changed since the last frame. `now` real seconds (the history's upload interval).
    * @param {any} rt - systems/snowfallRuntime.js SnowfallRuntime
+   * @param {{ width: number, height: number, colors: Uint8Array } | null} [groundPicture] the ground pack's snow
+   *   picture for the player's ground (setGroundPicture), or none
    */
-  sync(rt, now) {
+  sync(rt, now, groundPicture) {
     const gl = this.gl, L = rt.local, M = rt.mid, B = rt.blanket, F = rt.far;
     this._seam();
+    this.setGroundPicture(groundPicture);
     // the local window - rebuilt whole when its resolution changes
     if (!this.local || this.local.res !== L.res || this.local.mres !== L.mres || this.local.sres !== L.sres || rt.dirty.gridRebuilt) {
       rt.dirty.gridRebuilt = false;

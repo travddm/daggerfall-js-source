@@ -248,19 +248,26 @@ test('AUDIT ENVIRONS G1 + G3 + G4: the snow\'s GL owes the renderer its seam bef
   surface.dispose();
 });
 
-test('AUDIT ENVIRONS G6: the blanket\'s tiles are culled to the frame\'s frustum by their bounds - the ground\'s span and the deepest snow over it - as each tile\'s renderer is culled in the mod (mutants: the cull ignored; the bounds without the snow; the span unread)', () => {
+/** A snow surface over a GL that answers every call, drawn through `renderer`, with the mod's albedo set and its
+ *  runtime walked until every tier stands (one ring of blanket tiles), uploaded once. */
+function standingSurface(renderer) {
   const gl = new Proxy({}, { get: (_, k) => {
     if (typeof k === 'string' && k.startsWith('create')) return () => ({ id: Math.random() });
     if (typeof k === 'string' && k.toUpperCase() === k) return 1;
     return () => {};
   } });
-  const blanketDraws = [];
-  const renderer = { endUiRun() {}, markForeignPass() {}, drawSnow: (_m, u) => { if (u.flags[1] === 1) blanketDraws.push(u.origin.slice()); } };
   const surface = new SnowfallSurface(gl, renderer);
   surface.setAlbedo({ width: 64, height: 64 });
   const rt = new SnowfallRuntime({ world: syntheticWorld({ ring: 1 }), coverage: coverage(), frameBudgetMs: Infinity });
   walk(rt, { now: 0, sec: 1_000_000, x: 10, z: 10 }, 900, { step: 0 });
   surface.sync(rt, 1);
+  return { surface, rt };
+}
+
+test('AUDIT ENVIRONS G6: the blanket\'s tiles are culled to the frame\'s frustum by their bounds - the ground\'s span and the deepest snow over it - as each tile\'s renderer is culled in the mod (mutants: the cull ignored; the bounds without the snow; the span unread)', () => {
+  const blanketDraws = [];
+  const renderer = { endUiRun() {}, markForeignPass() {}, drawSnow: (_m, u) => { if (u.flags[1] === 1) blanketDraws.push(u.origin.slice()); } };
+  const { surface, rt } = standingSurface(renderer);
   surface.draw(rt);
   const all = blanketDraws.length;
   assert.equal(all, 9, 'every tile of the drawn rings, with no frustum');
@@ -275,20 +282,11 @@ test('AUDIT ENVIRONS G6: the blanket\'s tiles are culled to the frame\'s frustum
   assert.ok(maxY >= rt.snowpack.wildernessDepth + 0.008 - 1e-6 && maxY >= SNOWFALL_BUILT_IN.wildernessMaximumDepth, `its highest with the deepest snow over it: ${maxY}`);
 });
 
-test("Snowfall's snow wears the ground pack's own picture at the ground's tile size where one is set, and the mod's albedo at its own size where none is", () => {
-  const gl = new Proxy({}, { get: (_, k) => {
-    if (typeof k === 'string' && k.startsWith('create')) return () => ({ id: Math.random() });
-    if (typeof k === 'string' && k.toUpperCase() === k) return 1;
-    return () => {};
-  } });
+test("The snow wears the ground pack's own picture at the ground's tile size where one is set, and the mod's albedo at its own size where none is", () => {
   const draws = [];
   const renderer = { endUiRun() {}, markForeignPass() {}, drawSnow: (_mesh, u, tex) => draws.push({ albedo: tex.albedo, size: u.radius[3] }) };
-  const surface = new SnowfallSurface(gl, renderer);
-  surface.setAlbedo({ width: 64, height: 64 });
+  const { surface, rt } = standingSurface(renderer);
   const modAlbedo = surface.albedo;
-  const rt = new SnowfallRuntime({ world: syntheticWorld({ ring: 1 }), coverage: coverage(), frameBudgetMs: Infinity });
-  walk(rt, { now: 0, sec: 1_000_000, x: 10, z: 10 }, 900, { step: 0 });
-  surface.sync(rt, 1);
 
   surface.draw(rt);
   assert.ok(draws.length > 0);

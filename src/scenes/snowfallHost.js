@@ -19,7 +19,7 @@ import { curveField, CURVE_DIM, TRACK_HALF } from '../world/road/roadCurves.js';
 import { WORLD_PIXEL_SPAN } from '../world/worldWide/worldGrid.js';   // BAY-LEFT-GROUND: the world's grid, the box's clamp
 import { SnowfallRuntime } from '../systems/snowfallRuntime.js';
 import { SnowfallSurface } from '../render/snowfallSurface.js';
-import { twinSnowPicture } from './twin-snow-picture.js';
+import { twinSnowPictureOfClimate } from './twin-snow-picture.js';
 import { getWorldClimateSettings, worldCoordToMapPixel } from '../formats/mapsFile.js';
 import { getLocationTerrainTileOrigin } from '../world/terrain/terrainTiles.js';
 import { weatherFlags } from '../world/weather.js';   // WeatherManager.IsSnowing, from its one home
@@ -87,7 +87,6 @@ export function createSnowfallHost({ gl = null, renderer = null, enhanced = fals
   let runtime = null, surface = null, pending = null, failed = false, asked = false, disposed = false;
   let wasInside = null, lastFrame = null, gameSecondsNow = 0, frameNo = 0, nextPrune = 0;
   let roadStatus = 'not sampled';   // AUDIT ENVIRONS S6: BasicRoadsContextCache.Status - the last tile's classification's word
-  let groundArchiveNow = -1;   // the summer ground archive of the player's climate: whose pack picture the snow wears
   let climateNow = -1, desertNow = false, doorNow = -1;   // the climate's base type, read when the climate index changes
   let broken = false;            // AUDIT ENVIRONS I5: a frame threw: the snow stops there (its save kept), the host's frame never with it
   let completePending = false;   // AUDIT ENVIRONS S2: a session begun (a load, a new game, the runtime's first frame): CompleteSession on the next frame's clock
@@ -255,10 +254,7 @@ export function createSnowfallHost({ gl = null, renderer = null, enhanced = fals
       climateNow = ci; doorNow = dfmodGeneration();
       const cs = getWorldClimateSettings(ci);
       desertNow = cs?.climateType === 0 || winterGroundSnowless(winterArchiveOf(cs));
-      groundArchiveNow = cs?.groundArchive ?? -1;
     }
-    // Asked each frame: the ground set is built after the climate is first seen, and built again when its pack changes.
-    surface?.setGroundPicture(twinSnowPicture(groundArchiveNow));
     const enabled = s.enabled && snowfallOn();
     bodiesOf(typeof f.corpses === 'function' ? f.corpses() : f.corpses);
     const npcs = f.npcs;
@@ -282,7 +278,7 @@ export function createSnowfallHost({ gl = null, renderer = null, enhanced = fals
     // the GPU's share outdoors alone, where the hosts call this before their world frame opens (beginFrame forgets
     // every shadow of the renderer's an upload could move); indoors nothing is drawn, and the uploads wait for the door -
     // TV-SNOW: and under the Overworld, for the view to come down (what changed meanwhile stays marked, and goes up then)
-    if (!inside && !overworld) surface?.sync(runtime, f.now);
+    if (!inside && !overworld) surface?.sync(runtime, f.now, twinSnowPictureOfClimate(ci));
     if (f.now >= nextPrune) {   // a map pixel left far behind can no longer be replaced: its last tile let go
       nextPrune = f.now + 5;
       const near = new Set(world.terrainsNear(Math.max(4, (world.terrainDistance ?? 3) + 1)).map((t) => `${t.mapX},${t.mapY}`));
