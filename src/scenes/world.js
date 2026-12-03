@@ -5587,8 +5587,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
    *  that line ran: a const read in its dead zone threw. */
   const tvSeaY = () => (deepWaters?.oceanLocalY ?? SCALED_OCEAN_ELEVATION * STREAMING_TERRAIN_SCALE) + state.pixelTranslation(state.current.x, state.current.y, _tvSeaT)[1];
   const queue = state.init(startPixel.x, startPixel.y);
-  const stepTerrainSlots = (distance) => { if (wod) for (const key of wodSlots.step(state.current.x, state.current.y, distance, StreamingWorldState.onMap).recycled) wodCarry.delete(key); }; stepTerrainSlots(state.terrainDistance);   // the first UpdateWorld, and again when the land view changes
-  _wodArrival = wodArrivalOf(queue);   // WOD6: the first world is an InitWorld too
+  if (wod) wodSlots.step(startPixel.x, startPixel.y, state.terrainDistance, StreamingWorldState.onMap);   // AUDIT BRANCH (WoD) L1-3: the first UpdateWorld
+  _wodArrival = wodArrivalOf(queue); const stepTerrainSlots = (distance) => { if (wod) for (const key of wodSlots.step(state.current.x, state.current.y, distance, StreamingWorldState.onMap).recycled) wodCarry.delete(key); };   // the first world is an InitWorld too; the slots step again when the land view changes
   landView.attach({
     state,
     queue,
