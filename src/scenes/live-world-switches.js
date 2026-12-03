@@ -9,6 +9,7 @@
 //
 // Online the room decides these switches (systems/online/onlineLane.js forces them), so the values stay as the world
 // mounted them. Daggerfall Unity has none of these switches; applying them live adds to the port and changes no rule.
+import { pageHas } from '../systems/pageQuery.js';
 import { prefsGeneration } from '../systems/uiPrefs.js';
 import { tamrielLandsOn } from '../systems/landsSwitch.js';
 import { isOnlinePage } from '../systems/online/onlineLane.js';
@@ -96,7 +97,7 @@ export function createLiveWorldSwitches(host, { rows = WORLD_SWITCH_ROWS, genera
     if (again.length) host.swap.rebuild(again);
   }
 
-  return {
+  const api = {
     /** The values a build reads, taken once at its start. */
     get now() {
       return values;
@@ -123,5 +124,11 @@ export function createLiveWorldSwitches(host, { rows = WORLD_SWITCH_ROWS, genera
     get changes() {
       return changes;
     },
+    /** Every pixel owed a build behind its view, for any reason (probes time a change's rebuild by it). */
+    get owed() {
+      return host.swap.owed;
+    },
   };
+  if (pageHas('shot')) globalThis.__worldSwitches = api;
+  return api;
 }
