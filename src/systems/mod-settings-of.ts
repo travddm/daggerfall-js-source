@@ -7,6 +7,9 @@ import { isOnlinePage, rollingAsTheRoom, ONLINE_ROOM_MOD_KEYS, ONLINE_WHOLE_MODS
 
 type ResolvedSettings = Record<string, unknown>;
 
+/** A mod's resolved values and its key names, kept so each caller's copy is made key by key. */
+type ResolvedVendor = { keys: string[]; values: ResolvedSettings };
+
 type ResolvedSettingsState = {
   generation: number;
   online: boolean;
@@ -15,7 +18,7 @@ type ResolvedSettingsState = {
   wholeMods: unknown;
 };
 
-const resolvedByVendor = new Map<string, ResolvedSettings>();
+const resolvedByVendor = new Map<string, ResolvedVendor>();
 let resolvedState: ResolvedSettingsState | null = null;
 
 function currentState(): ResolvedSettingsState {
@@ -49,9 +52,18 @@ export function resolvedModSettings(vendor: string): ResolvedSettings {
   }
   let resolved = resolvedByVendor.get(vendor);
   if (!resolved) {
-    resolved = {};
-    for (const key of Object.keys(keys)) resolved[key] = modSetting(vendor, key);
+    const values: ResolvedSettings = {};
+    for (const key of Object.keys(keys)) values[key] = modSetting(vendor, key);
+    resolved = { keys: Object.keys(values), values };
     resolvedByVendor.set(vendor, resolved);
   }
-  return { ...resolved };
+  return copyOf(resolved);
+}
+
+// Every mod's settings object has its own shape, so one `{ ...values }` for all of them is a spread the engine cannot
+// specialise, and in the game it was the most of a call's cost. A copy by the stored key list stays cheap.
+function copyOf(resolved: ResolvedVendor): ResolvedSettings {
+  const copy: ResolvedSettings = {};
+  for (const key of resolved.keys) copy[key] = resolved.values[key];
+  return copy;
 }
