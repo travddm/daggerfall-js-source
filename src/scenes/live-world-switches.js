@@ -26,7 +26,7 @@ import { climateBlendOn, realForestsOn, roadVergesOn } from './shared.js';
  * @typedef {object} WorldSwitchesHost
  * @property {Map<string, BuiltPixel>} built the standing pixels, by "x,y" (a live getter)
  * @property {Map<string, unknown>} inFlight the pixels posted and not yet standing (a live getter)
- * @property {{ rebuild: (again: Array<{ px: number, py: number }>) => void, owes: (key: string) => boolean }} swap
+ * @property {{ rebuild: (again: Array<{ px: number, py: number }>) => void, owes: (key: string) => boolean, owed: number }} swap
  */
 
 const everyPixel = () => true;

@@ -8,7 +8,6 @@ test("the landmarks' host is made the first frame the Lands of Tamriel row is on
     renderer: {},
     getTexture: async () => null,
     seasonsActive: () => false,
-    lowPolyTreesOn: false,
     breathe: async () => {},
     yards: () => null,
     landsOn: () => landsOn,
