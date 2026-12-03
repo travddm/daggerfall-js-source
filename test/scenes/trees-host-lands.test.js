@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createTreesHost } from '../../src/scenes/treesHost.js';
 
-test('the landmarks\' host is made the first frame the Lands of Tamriel row is on, and kept after it turns off', () => {
+test("the landmarks' host is made the first frame the Lands of Tamriel row is on, and kept after it turns off", () => {
   let landsOn = false;
   const trees = createTreesHost({
     renderer: {},

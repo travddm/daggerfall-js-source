@@ -49,7 +49,11 @@ function onTheEnhancedSkin(body) {
 test('a world switch changed offline rebuilds every standing pixel behind its view, and builds read the new value only after the frame', () => {
   onTheEnhancedSkin(() => {
     const world = streamedWorld([inTheBay, besideIt, pastTheBay], { live: true });
-    assert.deepEqual({ ...world.switches.now }, { forests: true, verges: true, ecotones: true, lands: true }, 'the rows on by default');
+    assert.deepEqual(
+      { ...world.switches.now },
+      { forests: true, verges: true, ecotones: true, lands: true },
+      'the rows on by default',
+    );
     assert.equal(world.switches.frame(), 0, 'nothing changed');
 
     setPref('realForests', false);
@@ -134,7 +138,11 @@ test('an online page is not live by default', () => {
   const page = globalThis.location;
   onTheEnhancedSkin(() => {
     try {
-      Object.defineProperty(globalThis, 'location', { value: { search: '?online=1' }, configurable: true, writable: true });
+      Object.defineProperty(globalThis, 'location', {
+        value: { search: '?online=1' },
+        configurable: true,
+        writable: true,
+      });
       // a row the online lane does not force, so only the page decides whether the change is taken
       const row = { key: 'forests', read: () => getPref('unforcedTestRow') !== false, reaches: () => true };
       const world = streamedWorld([inTheBay], { rows: [row] });

@@ -56,7 +56,10 @@ function readAll(rows) {
  * @param {{ rows?: readonly WorldSwitchRow[], generation?: () => number, live?: boolean }} [options] tests hand in
  *   their own rows and generation; `live` false keeps the values the world mounted with (online)
  */
-export function createLiveWorldSwitches(host, { rows = WORLD_SWITCH_ROWS, generation = prefsGeneration, live = !isOnlinePage() } = {}) {
+export function createLiveWorldSwitches(
+  host,
+  { rows = WORLD_SWITCH_ROWS, generation = prefsGeneration, live = !isOnlinePage() } = {},
+) {
   let values = readAll(rows);
   let seenGeneration = generation();
   /** Pixels in flight when the values moved, with the rows that moved: each built again once it stands.
