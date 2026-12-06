@@ -1564,7 +1564,7 @@ features.mod.unleveledLoot.effect,"Takes effect on the next drop or shop restock
 features.mod.warmAshesShips.effect,"Takes effect on your next sea voyage."
 features.mod.weaponSheathing.effect,"Takes effect at once with the Morrowind body."
 features.mod.weaponSheathing.note,"With the Morrowind body, a put-away weapon hangs in a scabbard on your hip or back, and a bow gets a quiver. Off, a put-away weapon disappears, as in Morrowind."
-features.mod.windmillsKamer.note,"Windmills with turning sails on seven farms, with machinery inside and a look for every climate and season. Off leaves the farms as they were."
+features.mod.windmillsKamer.note,"Windmills with turning sails on seven farms, with machinery inside and a look for every climate and season. Off takes these mills away. A farm that a town mod builds keeps Daggerfall's own mill, with still sails, as in Daggerfall Unity."
 features.moddedLighting.note,"Needs the Improved Interior Lighting mod. Its warm, flickering lights replace the classic lighting, and with shadows on, lamps, people and monsters cast soft shadows too."
 features.moddedLighting.on,"On"
 features.moddedLighting.shadows,"With shadows"

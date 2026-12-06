@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createLiveTownLooks, holdsMill } from '../../src/scenes/live-town-looks.js';
 import { createSwapBehind } from '../../src/scenes/swapBehind.js';
-import { WINDMILL_MODEL_ID } from '../../src/world/rmbLayout.js';
+import { WINDMILL_MODEL_ID, layoutRmbBlock } from '../../src/world/rmbLayout.js';
+import { tinyRmb } from '../wd3Fakes.mjs';
 import { WINDMILLS_KEY } from '../../src/systems/features.js';
 import { setPref, _resetForTests as forgetPrefs } from '../../src/systems/uiPrefs.js';
 import { setUiSkin, uiSkin } from '../../src/systems/uiSkin.js';
@@ -91,6 +92,19 @@ test('a town block that places the mill model in its own records counts as a mil
   };
   assert.equal(holdsMill(townMod), true);
   assert.equal(holdsMill(wilds), false);
+});
+
+test("Daggerfall's own farm built with the switch off stands no mill, and still counts as a mill, so turning the switch on rebuilds it", () => {
+  const classicFarm = tinyRmb(7, 'FARMAA01.RMB');
+  classicFarm.rmbBlock.misc3dObjectRecords = [];
+  const layout = layoutRmbBlock(classicFarm, { enhanced: true, windmills: false });
+  assert.deepEqual(layout.windmills, []);
+  const builtOff = { px: 0, py: 0, locBlocks: [{ dfBlock: classicFarm, layout }] };
+  assert.equal(holdsMill(builtOff), true);
+
+  const servedFarm = { ...classicFarm, fromWorldData: true };
+  const servedLayout = layoutRmbBlock(servedFarm, { enhanced: true, windmills: false });
+  assert.equal(holdsMill({ px: 0, py: 0, locBlocks: [{ dfBlock: servedFarm, layout: servedLayout }] }), false);
 });
 
 test('the living world turned off rebuilds the towns that stand people, and leaves the rest', () => {
