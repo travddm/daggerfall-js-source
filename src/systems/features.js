@@ -432,7 +432,7 @@ export const FEATURES = Object.freeze([
     get title() { return t('features.landViewDistance.title', 'Land view distance'); },
     get note() { return t('features.landViewDistance.note', 'How far the land around you is drawn, in map squares: up to 6 with the enhanced outdoors, and up to 4 '
       + 'on the classic UI or with the outdoors off.'); },
-    get effect() { return t('features.effect.worldLoads', 'Takes effect when the world next loads.'); },
+    get effect() { return t('features.landViewDistance.effect', 'Takes effect at once. A longer view fills in over a few seconds.'); },   // world/live-land-view.ts
     kinds: Object.freeze(['enhanced', 'classic']),
     // LV1: the streamed grid's radius
     // in map pixels on the enhanced lane, 1..6; DFU's own Land View

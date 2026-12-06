@@ -227,6 +227,23 @@ export class StreamingWorldState {
     return list;
   }
 
+  /**
+   * Change the streamed grid's radius while the world runs. Daggerfall Unity sets it before play; changing it live is
+   * the port's addition. The answer has the shape a pixel crossing gives: the pixels to build, nearest first, and the
+   * pixels now out of range, which the caller tears down and then releases.
+   * @param {number} terrainDistance the new radius in map pixels
+   * @returns {{ load: Array<{px: number, py: number}>, unload: Array<{px: number, py: number}> }}
+   */
+  resize(terrainDistance) {
+    this.terrainDistance = terrainDistance;
+    const load = this._loadList();
+    const unload = [];
+    for (const pixel of this.loaded.values()) {
+      if (!this.inRange(pixel.px, pixel.py)) unload.push({ px: pixel.px, py: pixel.py });
+    }
+    return { load, unload };
+  }
+
   /** Drop a pixel from the loaded set (after the scene destroys it). */
   release(px, py) {
     this.loaded.delete(StreamingWorldState.key(px, py));
