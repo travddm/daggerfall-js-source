@@ -182,7 +182,8 @@ export function layoutRmbBlock(dfBlock, { enhanced = false, windmills = true } =
     }
   }
 
-  return { models, windmills: mills, groundTiles: buildGroundTilemap(dfBlock) };
+  // The hosts stand a tower, sails and hum for every mill returned, so a mill off the skin or the switch is not returned.
+  return { models, windmills: millsHere ? mills : [], groundTiles: buildGroundTilemap(dfBlock) };
 }
 
 /**
