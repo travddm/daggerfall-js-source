@@ -89,14 +89,16 @@ test('the mark stays out of JSON, keys, object copies and deep equality', () => 
 
 test('marking a centre adds nothing to a set or map that grows with every flat of the world', (context) => {
   const collectionWrites = { count: 0 };
-  const methods: [object, string][] = [
-    [WeakSet.prototype, 'add'],
-    [Set.prototype, 'add'],
-    [WeakMap.prototype, 'set'],
-    [Map.prototype, 'set'],
+  type Writer = (...args: unknown[]) => unknown;
+  type Writers = Record<string, Writer>;
+  const methods: [Writers, string][] = [
+    [WeakSet.prototype as unknown as Writers, 'add'],
+    [Set.prototype as unknown as Writers, 'add'],
+    [WeakMap.prototype as unknown as Writers, 'set'],
+    [Map.prototype as unknown as Writers, 'set'],
   ];
   for (const [prototype, name] of methods) {
-    const original = Reflect.get(prototype, name) as (...args: unknown[]) => unknown;
+    const original = prototype[name];
     context.mock.method(prototype, name, function (this: unknown, ...args: unknown[]) {
       collectionWrites.count++;
       return original.apply(this, args);
