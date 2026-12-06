@@ -7,11 +7,11 @@
 // sets the first two before play and has no living world; applying them live adds to it and changes no rule.
 import { getPref, prefsGeneration } from '../systems/uiPrefs.js';
 import { WINDMILLS_KEY } from '../systems/features.js';
-import { WINDMILL_MODEL_ID } from '../world/rmbLayout.js';
+import { WINDMILL_MODEL_ID, windmillsFor } from '../world/rmbLayout.js';
 import { LIVING_WORLD_KEY, livingWorldOn } from '../systems/livingWorld/livingSwitch.js';
 
 /**
- * @typedef {{ px: number, py: number, cityGates?: unknown[], locBlocks?: Array<{ layout?: any }> | null, population?: unknown }} BuiltPixel
+ * @typedef {{ px: number, py: number, cityGates?: unknown[], locBlocks?: Array<{ layout?: any, dfBlock?: { name: string, fromWorldData?: boolean } }> | null, population?: unknown }} BuiltPixel
  * @typedef {object} TownLookRow
  * @property {string} key the preference
  * @property {() => boolean} read its value as a build reads it
@@ -26,11 +26,13 @@ import { LIVING_WORLD_KEY, livingWorldOn } from '../systems/livingWorld/livingSw
 export const holdsCityGate = (pixel) => (pixel.cityGates?.length ?? 0) > 0;
 
 /** A farm block of the windmills pack, or a town mod's block that places the mill's model in its own records. With
- *  the switch off, the second stands the classic model where the mill would be. @param {BuiltPixel} pixel */
+ *  the switch off, the first stands no mill and returns none, so it is found by its name; the second stands the
+ *  classic model where the mill would be. @param {BuiltPixel} pixel */
 export const holdsMill = (pixel) =>
   (pixel.locBlocks ?? []).some((block) => {
     const layout = block.layout;
     if ((layout?.windmills?.length ?? 0) > 0) return true;
+    if (block.dfBlock && !block.dfBlock.fromWorldData && windmillsFor(block.dfBlock.name).length > 0) return true;
     return (layout?.models ?? []).some((model) => model.modelIdNum === WINDMILL_MODEL_ID);
   });
 
