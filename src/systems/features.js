@@ -1040,7 +1040,7 @@ export const FEATURES = Object.freeze([
     group: 'world',
     get title() { return t('features.mod.title', '{title} by {author}', { title: 'Windmills of Daggerfall', author: 'Kamer' }); },
     get note() { return t('features.mod.windmillsKamer.note', 'Windmills with turning sails on seven farms, with machinery inside and a look for every climate and '
-      + 'season. Off leaves the farms as they were.'); },
+      + "season. Off takes these mills away. A farm that a town mod builds keeps Daggerfall's own mill, with still sails, as in Daggerfall Unity."); },
     get effect() { return t('features.effect.farmsInSight', 'Takes effect at once. Farms in sight change within a few seconds.'); },
     kinds: Object.freeze(['mod']),
     control: Object.freeze({ store: 'prefs', key: WINDMILLS_KEY, initial: true, online: 'player' }),
