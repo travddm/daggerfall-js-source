@@ -24,13 +24,13 @@ import { tamrielLandsOn } from '../systems/landsSwitch.js';
 
 /**
  * @param {{ renderer: any, getTexture: (archive: number) => Promise<any>, seasons?: any, seasonsActive: () => boolean,
- *   lowPolyTreesOn: boolean, jungle?: any, breathe: () => Promise<void>, yards: () => any, landsOn?: boolean }} deps
+ *   lowPolyTreesOn: boolean, jungle?: any, breathe: () => Promise<void>, yards: () => any, landsOn?: () => boolean }} deps
  *   `seasons` Seasons of the Iliac Bay's helper (or null) and `seasonsActive()` whether it stands a season now;
  *   `lowPolyTreesOn` the mod's switch (read once, as the world loads); `jungle` the jungle's host (scenes/jungleHost.js)
- *   or null; `yards()` the online homes' yards (their placed trees' sets), or null; `landsOn` TESA-LANDS' row (the
- *   landmarks' host made - systems/landsSwitch.js tamrielLandsOn, read as the world loads)
+ *   or null; `yards()` the online homes' yards (their placed trees' sets), or null; `landsOn()` the Lands of Tamriel
+ *   row as builds read it now (the landmarks' host is made the first frame it is on)
  */
-export function createTreesHost({ renderer, getTexture, seasons = null, seasonsActive, lowPolyTreesOn, jungle = null, breathe, yards, landsOn = tamrielLandsOn() }) {
+export function createTreesHost({ renderer, getTexture, seasons = null, seasonsActive, lowPolyTreesOn, jungle = null, breathe, yards, landsOn = tamrielLandsOn }) {
   // LPT1: the nature flats it has a tree for stand as their 3D trees within LPT_NEAR_M of the eye and as the same
   // tree's far picture beyond it, out to the land view's whole reach at a flat's own cost. Seasons of the Iliac Bay's
   // seasonal pictures, while the mod stands a season, paint the trees' atlases, so they take the season the flats take
@@ -46,7 +46,13 @@ export function createTreesHost({ renderer, getTexture, seasons = null, seasonsA
     breathe,   // the stream's own slice clock (PERF7) - a tree's atlases are painted inside the build that first stands it
   }) : null;
   const jungleDoor = jungle?.door ?? null;
-  const landProps = landsOn ? createLandPropsHost({ renderer, breathe }) : null;
+  /** Made the first frame the row is on, so a page that never turns it on never builds the host. Once made it stays:
+   *  with the row off again, the rebuilt pixels carry no landmarks and it draws none. */
+  let landProps = null;
+  const landPropsNow = () => {
+    if (!landProps && landsOn()) landProps = createLandPropsHost({ renderer, breathe });
+    return landProps;
+  };
   const lptSway = new Map();   // a prototype's share of the wind's lean, as its far pictures' batch takes it
   const lptWindfall = new Map();   // WINDFALL1: ...and its share under Windfall's law
   const lptSets = [], jungleSets = [];   // the frame's near pixels' sets (scratch)
@@ -59,7 +65,8 @@ export function createTreesHost({ renderer, getTexture, seasons = null, seasonsA
   };
   const drop = (set) => { if (set?.trees) { set.trees = null; set.centers = null; } };
   return {
-    lowPolyTrees, lptSway, lptWindfall, landProps,
+    lowPolyTrees, lptSway, lptWindfall,
+    get landProps() { return landProps; },
     /**
      * THE FRAME'S NEAR 3D TREES - the eye's pixel's and its neighbours' sets (`pixels` the frame's, nearest first, each
      * with `_dist2` its grid distance from the player's pixel and `_t` its translation), gathered (when the eye or they
@@ -69,7 +76,7 @@ export function createTreesHost({ renderer, getTexture, seasons = null, seasonsA
      */
     frame(pixels, eye, planes) {
       jungle?.graht?.frame(pixels, eye, planes);   // GRAHT1: Valenwood's graht-oaks, their own slot, every pixel's (scenes/grahtHost.js)
-      landProps?.frame(pixels, eye, planes);   // TESA-LANDS: the lands' landmarks, their own slot, every pixel's (scenes/landPropsHost.js)
+      landPropsNow()?.frame(pixels, eye, planes);   // TESA-LANDS: the lands' landmarks, their own slot, every pixel's (scenes/landPropsHost.js)
       if (!lowPolyTrees && !jungleDoor) return;
       lptSets.length = 0; jungleSets.length = 0;
       for (let i = 0; i < pixels.length; i++) {

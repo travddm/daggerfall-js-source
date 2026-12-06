@@ -182,11 +182,23 @@ export function pipelinePictures() {
  * floraCover.js floraSpec on its summer nature archive, treeArt's answer for that archive and groundArt's for its ground
  * archive - each null until it is read, the read asked then, once). `version` counts the archives read, so a far view
  * built before one landed is built again. TESA-LANDS: with `lands`, `floraOf(climate, x, y)` past the Bay answers its zone's.
- * @param {{ read?: () => ?ReturnType<typeof pipelineRead>, forests?: () => boolean, lands?: boolean }} [o]
+ * `lands` may be a function: the Lands of Tamriel row read as it is now, which moves `version` when it turns.
+ * @param {{ read?: () => ?ReturnType<typeof pipelineRead>, forests?: () => boolean, lands?: boolean | (() => boolean) }} [o]
  */
 export function createFloraArt({ read = pipelineRead, forests = () => true, lands = false } = {}) {
   const arts = new Map(), grounds = new Map(), specs = new Map();
   let version = 0;
+  const landsNow = typeof lands === 'function' ? lands : () => lands;
+  let landsSeen = !!landsNow();
+  /** The row as the book reads it. A far view built with the other value is owed a build, so a turn moves the version. */
+  const landsOn = () => {
+    const on = !!landsNow();
+    if (on !== landsSeen) {
+      landsSeen = on;
+      version++;
+    }
+    return on;
+  };
   const ask = (book, archive, how) => {
     const r = read();
     if (!r) return;   // no pipeline yet: asked again on the next build
@@ -194,11 +206,14 @@ export function createFloraArt({ read = pipelineRead, forests = () => true, land
     how(archive, r).then((art) => { book.set(archive, art); if (art) version++; }, () => book.delete(archive));
   };
   return {
-    get version() { return version; },
+    get version() {
+      landsOn();
+      return version;
+    },
     /** The Real forests switch the book reads its climates by (FAR-TREES: the band's layout asks it too). */
     get forests() { return !!forests(); },
     /** TESA-LANDS: the lands' row the book reads its zones by (FAR-TREES: the band's layout asks it too). */
-    get lands() { return !!lands; },
+    get lands() { return landsOn(); },
     /** @param {number} climate a CLIMATE.PAK value @param {number} [x] @param {number} [y] the map pixel (TESA-LANDS) */
     floraOf(climate, x, y) {
       let s = specs.get(climate);
@@ -208,7 +223,7 @@ export function createFloraArt({ read = pipelineRead, forests = () => true, land
         specs.set(climate, s);
       }
       // TESA-LANDS: a zone's own woods, Trees and ground where it names them - its climate's where it does not
-      const zone = lands && x != null && y != null ? landKeyAt(Math.floor(x), Math.floor(y)) : null, land = zone ? /** @type {any} */ (LANDS)[zone] : null;
+      const zone = landsSeen && x != null && y != null ? landKeyAt(Math.floor(x), Math.floor(y)) : null, land = zone ? /** @type {any} */ (LANDS)[zone] : null;
       const recipe = land?.flora && forests() ? land.flora : null, dress = land?.ground ?? null;
       const spec = recipe ? landsFloraSpec(recipe) : s.spec;
       const artKey = recipe ? `lands:${zone}` : s.archive, groundArchive = dress ? dress.base ?? s.groundArchive : s.groundArchive;

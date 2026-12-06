@@ -246,7 +246,7 @@ test('OW-HORIZON the host\'s wiring: the fog row and the lens through the view\'
   assert.ok(tvfAt > 0 && projAt > tvfAt, 'the lens after the view\'s frame');
   assert.ok(projAt < w.indexOf('renderer.beginFrame(proj, view, sunDirection(minute), WORLD_FRAME);'), '...and before the frame begins with it');
   assert.ok(!/perspective\(glassFov\(fieldOfView\(\)/.test(w), 'no second lens');
-  assert.match(w, /new FarRingRenderer\(renderer\.gl, \{ renderer, mid: terrainGen \}\)/);
+  assert.match(w, /new FarRingRenderer\(renderer\.gl, \{ renderer, mid: terrainGen, lands: \(\) => worldSwitches\.now\.lands \}\)/);
   assert.match(w, /\n  const built = new BuiltPixels\(\); \/\/ key -> pixel entry/, 'the host\'s built pixels count their changes');
   assert.match(w, /\}, state\.current\.x, state\.current\.y, state\.terrainDistance, built\);/);
   assert.match(w, /farRing\.punchHole\(state\.current\.x, state\.current\.y, state\.terrainDistance, built\);/);

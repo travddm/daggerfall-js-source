@@ -598,7 +598,7 @@ export class FarRingRenderer {
     this._depthR = -1; this._depthBoxOut = null; this._cone = null;   // RED-MOUNTAIN F2: the built square about the hole's centre (pixels), where the world's depth stands; the cone
     // FAR-FLORA: the trees' art (render/farFlora.js) - `opts.flora` a book of one's own (a test's), null for none; by
     // default the pipeline's, unless `?farflora=off`. The woods stand at Land View FLORA_MIN_LAND_VIEW and up (the knob).
-    this._flora = opts.flora !== undefined ? opts.flora : (floraDisabled() ? null : createFloraArt({ lands: tamrielLandsOn() }));   // TESA-LANDS: a zone's own past the Bay, with the row
+    this._flora = opts.flora !== undefined ? opts.flora : (floraDisabled() ? null : createFloraArt({ lands: opts.lands ?? tamrielLandsOn }));   // TESA-LANDS: a zone's own past the Bay, with the row
     this._floraRadius = 0;      // the streamed radius the woods were last judged by (punchHole's)
     this._floraVersion = -1;    // the book's version this ring's grid was built with
     // the probes' read (tools/horizonProbe.mjs): which of the horizon's layers stand, and round which bases - let go by
