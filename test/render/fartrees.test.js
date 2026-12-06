@@ -445,3 +445,24 @@ test('HORIZON-TREES the band\'s ground: the ring\'s heights a half float a verte
   assert.ok(FarRingRenderer.prototype._drawBand.toString().includes('ground: this._bandGround(origin),'), 'the far ring hands them to the band\'s draw');
   assert.ok(MidRingMesh.prototype.build.toString().includes('this.heights = groundHeights(v.positions);'), 'the middle ring keeps the heights it draws');
 });
+
+test('a turn of the Lands of Tamriel row lets the band\'s kept pixels go and asks for them again with the new value', async () => {
+  const { gl } = fakeGl();
+  const asks = [];
+  const source = { floraBand: (job) => { asks.push(job); return Promise.resolve(Array.from({ length: job.pixels.length / 4 }, () => new Float32Array(0))); } };
+  const read = () => ({ picture: async () => ({ width: 2, height: 4, data: new Uint8Array(32).fill(255) }), size: async () => ({ w: 1, h: 2 }) });
+  const band = new FarTreesBand(gl, { source, read });
+  const built = new Map([['100,100', {}]]);
+  const frame = (lands) => band.frame({ curX: 100, curY: 100, radius: 0, built, climateOf: () => 231, forests: true, landform: false, lands, work: [] });
+  frame(true);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(asks.length, 1);
+  assert.equal(band.kept.size, 8);
+  frame(true);
+  assert.equal(asks.length, 1, 'the same row: nothing asked again');
+  frame(false);
+  assert.equal(asks.length, 2, 'the row turned: the ring asked again');
+  assert.equal(asks[1].lands, false);
+  assert.equal(asks[1].pixels.length / 4, 8, 'every kept pixel let go');
+  band.dispose();
+});

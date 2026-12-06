@@ -281,7 +281,7 @@ import { canopyLight, canopyKey, canopyMoon } from '../world/jungle/jungleCanopy
 import { createJungleFloorHost, floorPictures } from './jungleFloorHost.js';   // BANTHA2: the jungle's floor - a second field of the grass
 import { createSnowCoverHost } from './snowCoverHost.js';
 import { createGroundSets } from './groundSets.js';   // OW-HITCH: a ground set made and uploaded a breath at a time (HOST-SPLIT)   // PRECIP4: the snow the ground keeps, about the player
-import { realForestsOn, roadVergesOn, climateBlendOn, jungleOn, jungleHazeOn } from './shared.js';   // FOREST1: the Real forests switch, and the places the woods hide; VERGE1: the clear roadsides' switch; ECOTONE1: the blended climates'
+import { jungleOn, jungleHazeOn } from './shared.js';
 import { landformsOn, tamrielLandOn, tamrielTraceOn, etherSeaOn, etherCrossOutOn, arenaPlacesOn } from './shared.js';   // LANDFORM1-3: the Landforms switch; TAMRIEL2: the land beyond the Bay's; TAMRIEL3: the trace's door; ETHER-SEA: the Eltheric Ocean's
 import { preloadTamrielTrace } from '../ui/tamrielTrace.js';   // TAMRIEL3: Daggerfall's own map of Tamriel, off the player's two files
 import { fitBayToPicture, tamrielLandVersion } from '../world/tamriel/tamrielLand.js';   // TAMRIEL3: where the Bay stands on it; WW2: which picture a theatre's gate scan read
@@ -762,7 +762,7 @@ import { techniqueMarksNow, techniqueHudChips, offsetTechniques, TECHNIQUE_ACTIO
 import { setHudTechniqueChips } from '../ui/enhanced/enhancedHud.js';   // TECH1: the technique's chip, beside the set powers'
 import { noteLocalPlayer, tacticsNow, tickTactics, offsetTactics } from '../ai/tactics.js';   // TACT2; TACT4: the brain's clock; AUDIT TACT: its tick, the recentre's shift
 import { drawableBlows, registerBlowDodgedListener } from '../ai/foeBlows.js';   // TACT4; AUDIT ARENA-LADDER: a dodge told
-import { landViewRead } from '../world/landView.js';   // LV1: the enhanced lane's own streamed radius; FT2: the read is the module's
+import { createLiveLandView, viewPixelCount } from '../world/live-land-view.ts';   // the streamed radius, followed while the world runs
 import { CityLightAnimator, SUN_RIG_COLOR, INDIRECT_LIGHT_COLOR, INDIRECT_LIGHT_RANGE, exteriorAmbient, indirectLightScale, isCityLightsOn, isNight, hourOf, daylightScale, parseTimeOfDay, sunDirection, sunScale, windowStyleForTime, viewOutLight } from '../world/worldClock.js';
 import { builtDungeonSize } from '../world/smallerDungeons.js';   // AUDIT 28 F-B2: the quest layer sees the sized dungeon; AUDIT FB1013d B1: the size a fallen's dungeon was built at
 import { audio, QuestAudioSource, plainSourceGain } from '../systems/audio.js';   // E6: the QuestMachine's own DaggerfallAudioSource (PlaySound's busy-skip)
@@ -1165,7 +1165,7 @@ import { createTravelViewDungeons } from './travelViewDungeonsHost.js';   // HOS
 import { createMapPlaces } from './mapPlacesHost.js';   // HOST-SPLIT
 import { createCsaMap } from './csaMapHost.js';   // HOST-SPLIT
 import { createSnowGround } from './snowGround.js';   // HOST-SPLIT
-import { createLandformSites } from './landformSitesHost.js'; import { createLiveTownLooks } from './live-town-looks.js';   // the landforms' sites past the Bay; the town looks a player changes live
+import { createLandformSites } from './landformSitesHost.js'; import { createLiveTownLooks } from './live-town-looks.js'; import { createLiveWorldSwitches } from './live-world-switches.js';   // the landforms' sites past the Bay; the town looks a player changes live
 import { createGroundFrame } from './groundFrameHost.js';   // HOST-SPLIT
 import { createHarbourHost } from './harbourHost.js';   // HOST-SPLIT
 
@@ -1598,10 +1598,9 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   // loads the room's list instead (worldOfDaggerfall.js says why). A
   // failure here costs the world its camps, never the stream.
   const wod = wodOn() ? openWodWorld({ online: params.has('online') }) : null;
-  // FOREST1: REAL FORESTS (world/terrain/terrainNature.js layoutForests) - read
-  // once, as the world mounts: every pixel of a world stands one forest,
-  // and a flip of the row reaches the next world.
-  const forests = realForestsOn();
+  // Real forests, Clear roadsides, Blended climates and Lands of Tamriel: each build reads them here, and a change offline
+  // builds the standing pixels again behind their view (scenes/live-world-switches.js)
+  const worldSwitches = createLiveWorldSwitches({ get built() { return built; }, get inFlight() { return inFlight; }, get swap() { return swap; } });
   // LANDFORM1-3: THE LANDFORMS (world/landforms.js) - read once, as the world mounts, the forests' way: every pixel of a
   // world stands on one ground. A river is cut where it is painted (the network's `water`); online the river switch is
   // the room's (onlineLane.js ONLINE_ROOM_MOD_KEYS), so the room stands on one ground. Off, every kernel is DFU's to the bit.
@@ -1616,12 +1615,6 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
    *  record's frame's OLD law - the Bay's table alone, the ground past the Bay before its sites: what a record written past
    *  the Bay before LIFT_FRAME_LAW stood on (scenes/groundFrameHost.js) - RELIEF-PEAKS: with no ranges, which it never stood. */
   const landformsHere = ({ before = false } = {}) => (landform ? createLandforms({ woods, roads: terrainGen.roads(), sites: _landformSites, beyond: before ? null : beyondSites.beyond(), climates: _landformClimates, ranges: !before }) : null);   // RELIEF-PEAKS: the old law's without the ranges
-  // VERGE1: CLEAR ROADSIDES (world/road/roadVerge.js) - read once, as the world mounts, as the forests are: where the wild's
-  // flats stand is one law for a world, and a flip of the row reaches the next.
-  const verges = roadVergesOn();
-  // ECOTONE1: BLENDED CLIMATES (world/ecotone.js) - read once, as the world mounts: the border a pixel's ground, grass and
-  // nature follow is one law for a world.
-  const ecotones = climateBlendOn();
   /** ECOTONE1: a pixel's 3x3 of climates (getWorldClimateSettings), indexed (dz + 1) * 3 + (dx + 1) - dx east, dz north
    *  (the map row py - dz) - a neighbour off the map wearing the pixel's own (`own`, its settings): the Bay's map for a Bay
    *  pixel, the continent's frame past it (tamrielGround.js climateNeighbourIn). */
@@ -1725,7 +1718,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   // the far ring below takes the same lane, so the horizon lights as the
   // ground does.
   const lightingOn = syncLightingLane(renderer);
-  const farRing = (isEnhanced() && !ringDisabled()) ? new FarRingRenderer(renderer.gl, { renderer, mid: terrainGen }) : null;   // EL1: the renderer's lighting lane; OW-HORIZON: and its focus and cloud deck, each frame
+  const farRing = (isEnhanced() && !ringDisabled()) ? new FarRingRenderer(renderer.gl, { renderer, mid: terrainGen, lands: () => worldSwitches.now.lands }) : null;   // EL1: the renderer's lighting lane; OW-HORIZON: and its focus and cloud deck, each frame
   const _ringOrigin = [0, 0, 0];
 
   // One location per map pixel game-wide (pinned corpus invariant).
@@ -2519,22 +2512,15 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   if (weatherOverride) setWeather(weatherOverride);
   const weatherSeed = weatherRng(Number(params.get('wseed')) || 1);
   let weather = weatherOverride ?? currentWeather();
-  // EV4: the distance haze follows the live Land View Distance (the
-  // scale is 1 at DFU's default 3, so the classic path is untouched);
-  // the exp weather rows pass through scaleFogForDistance unchanged.
-  // LV1: on the enhanced lane the distance is the Enhanced pane's own
-  // (uiPrefs landViewDistance, 1..6, 5 by default - world/landView.js);
-  // the 1:1 lane keeps DFU's Experimental/TerrainDistance and its 1..4.
-  // ONE read, here, and the streamed grid below takes the same number.
-  // FT2: the composition (which lane, which store) is landViewRead's,
-  // the same read the Features row shows.
-  const fogDistance = landViewRead();
+  // The distance haze follows the land view distance (the scale is 1 at Daggerfall Unity's default 3); the streamed
+  // grid below takes the same radius, and both follow the row while the world runs.
+  const landView = createLiveLandView();
   // DS1: WeatherManager's fog settings are the mod's while Dynamic Skies
   // is the sky - and INSTALLED VERBATIM (BLBSkybox.SetFogDistance writes
   // the row's end distance as authored, AUDIT 61): EV4's distance scale
   // is the port's law over DFU's own 0..2400 row and does not stretch
   // the mod's 2000..3600.
-  const weatherFogRow = (w) => (sky.dynamic ? fogForWeather(w, sky.fogSettings) : scaleFogForDistance(fogForWeather(w), fogDistance));
+  const weatherFogRow = (w) => (sky.dynamic ? fogForWeather(w, sky.fogSettings) : scaleFogForDistance(fogForWeather(w), landView.distance()));
   let weatherFog = weatherFogRow(weather);
   let weatherSkyOffset = skyOffsetForWeather(weather, weatherSeed);
   let weatherSun = weatherSunlightScale(weather, season === SEASON.Winter);
@@ -2814,7 +2800,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const jungleFloor = jungle && labGrass ? createJungleFloorHost({ gl: renderer.gl, jungle, pictures: floorPictures({ getTexture, palette }), density: grassAmount.share, provoke: pageParam('provoke') !== 'last', onArrive: () => { labGrassField = null; } }) : null;   // BANTHA2: the jungle's floor, a second field of the grass (scenes/jungleFloorHost.js) - made when the jungle comes near; the meadow's field placed again beside it
   let _snowArrival = null;   // AUDIT PRECIP HOST-2: a trip's arrival minute (the event clock's) while its time has yet to run - declared before the host that reads it
   const snowCover = createSnowCoverHost({ renderer, climateAt, mapHeight: MAP_H, stateOf: () => state, builtOf: () => built, owns: precipLawOn, markReskin: (key) => _reskin.skin(key), markRebuild: (key) => _reskin.mark(key), now: () => (_snowArrival !== null && worldMinutes() < _snowArrival ? _snowArrival : ((_snowArrival = null), worldMinutes())), place: () => ({ px: state.current.x, py: state.current.y }), arriving: () => !playerSpawned });   // AUDIT PRECIP HOST-2: ONE clock - a trip's arrival minute until its own time has run   // PRECIP4 (scenes/snowCoverHost.js): the ground's snow on the enhanced lane - its draws, its builds' seasons, the sweep
-  const trees = createTreesHost({ renderer, getTexture, seasons, seasonsActive: () => seasonsActive, lowPolyTreesOn: modSetting('low-poly-trees', 'Enabled') && params.get('trees') !== 'off', jungle, breathe: () => breather.breathe(), yards: () => yards });
+  const trees = createTreesHost({ renderer, getTexture, seasons, seasonsActive: () => seasonsActive, lowPolyTreesOn: modSetting('low-poly-trees', 'Enabled') && params.get('trees') !== 'off', jungle, breathe: () => breather.breathe(), yards: () => yards, landsOn: () => worldSwitches.now.lands });
   const { lowPolyTrees, lptSway: _lptSway, lptWindfall: _lptWindfall } = trees;   // LPT1: the door, and the flats' shares of the wind by prototype (the build writes them)
   mwViewAttachHorse(renderer);   // COATS3D: the 3D horse under the Morrowind body
   mwViewAttachWagon({ getGpuMesh, cpuModels }); const EOTB_WAGON_PACK = Object.freeze({ dungeon: Object.freeze({ wagonPrompt: true }) });   // EOTB-IL: SpawnWagon's CreateDaggerfallMeshGameObject(41239) through this host's pipeline; CheckWagon's AllowDungeonWagonAccess() + dfuiOpenInventoryWindow (IL_228b-IL_229f). One line, so the cites below it hold
@@ -5299,13 +5285,13 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     MILL_SAIL_PAD, _building, _dwRubble, _dwRubbleCarry, _groundBefore,
     _livingPatrons, _locationToBuild, spawnGroundPlace, _lptSway, _lptWindfall, _reskin, adoptWodCarry, archAabb, blocks, boardSplitOf,
     breather, buildingDoors, built, chapterSheet, climates3x3, collider, cpuModels, deepWaters, destroyPixel,
-    dfMeshSize, dwDecor, ecotones, ensurePersonTex, forests, gateClearSweep, getTexture, getWindmillMeshes,
+    dfMeshSize, dwDecor, worldSwitches, ensurePersonTex, gateClearSweep, getTexture, getWindmillMeshes,
     halfWidthsOf, heightAt, heightCell, holdPixel, hostBed, labGrass, landform, livingArmOf, livingAshore,
     livingBaseRate, livingCarriedOf, livingChapterOf, livingCrews, livingCycleOf, livingDeadAt, livingFlatOf,
     livingKilled, livingPlaceOf, livingRate, livingSlay, livingTownAt, livingTripsOf, loadGroundSet, lookOfHome,
     jungle, lowPolyTrees, maps, modelFeetOf, onlineHomes, personTex, playerTravelPixel, portOnSea, renderer, restrideTerrain,
     seasons, siegeFieldsByTown, snowCover, snowfall, standPixelNpcs, standWodPile, strideFor, terrainGen, tileSide,
-    townEcon, townPlacesFor, townSeats, verges, waterOn, waterSheetOf, wod, wodForgetPeerSites, wodOpened, wodPathsPoint,
+    townEcon, townPlacesFor, townSeats, waterOn, waterSheetOf, wod, wodForgetPeerSites, wodOpened, wodPathsPoint,
     worldHeight, lodStride,   // FLORA-GROUND, THE RINGS: the far ring's class
     provinceAt, arenaRoadsStale, _arenaRoadsStale, swap,   // TESA: the province past the Bay, the Arena roads' stale law and its set; IC-SWAP-BEHIND: a rebuild built behind its view
     get _gateClearNow() { return _gateClearNow; },
@@ -5585,14 +5571,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   }
 
   // --- Streaming state + player ------------------------------------------
-  // D1: TerrainDistance goes LIVE - the launcher's "Land View
-  // Distance" row (Experimental/TerrainDistance) sizes the streamed
-  // grid, clamped 1..4 exactly as DFU clamps it (SettingsManager.cs
-  // :952-963; StreamingWorld.cs:55-56 [Range(1,4)], default 3 = the
-  // 7x7). Read once at scene mount - DFU applies it the same way, at
-  // StartGameBehaviour.ApplyStartSettings (:283), never rebuilding a
-  // live world mid-session.
-  const state = new StreamingWorldState(fogDistance); pipeline.keepPlaces('pixel', (2 * state.terrainDistance + 1) ** 2);   // LV1: the one read above - DFU's setting on the 1:1 lane, the Enhanced pane's Land view distance on the enhanced; FIELD BUGS 2026-10-04d PLACE-LRU: and the pixels gone that are kept warm, one whole view's worth (the player's "minimum set for chunks visible by viewing range" is the view itself, never freed)
+  // The land view row sizes the streamed grid. Daggerfall Unity applies it once, before play; this grid follows it live.
+  const state = new StreamingWorldState(landView.distance()); pipeline.keepPlaces('pixel', viewPixelCount(state.terrainDistance));   // and a whole view's worth of the pixels gone kept warm (scenes/placeHolds.js)
   const _tvSeaT = [0, 0, 0];
   /** The sea's surface in the scene (y) - Deep Waters' own, or the ground's clamp at OceanElevation; one for every pixel.
    *  FIELD BUGS 2026-10-08 (UNSTUCK-OUT's audit): declared here, beside `state`, not with the travel view far below - a
@@ -5601,7 +5581,20 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const tvSeaY = () => (deepWaters?.oceanLocalY ?? SCALED_OCEAN_ELEVATION * STREAMING_TERRAIN_SCALE) + state.pixelTranslation(state.current.x, state.current.y, _tvSeaT)[1];
   const queue = state.init(startPixel.x, startPixel.y);
   if (wod) wodSlots.step(startPixel.x, startPixel.y, state.terrainDistance, StreamingWorldState.onMap);   // AUDIT BRANCH (WoD) L1-3: the first UpdateWorld
-  _wodArrival = wodArrivalOf(queue);   // WOD6: the first world is an InitWorld too
+  _wodArrival = wodArrivalOf(queue); const stepTerrainSlots = (distance) => { if (wod) for (const key of wodSlots.step(state.current.x, state.current.y, distance, StreamingWorldState.onMap).recycled) wodCarry.delete(key); };   // the first world is an InitWorld too; the slots step again when the land view changes
+  landView.attach({
+    state,
+    queue,
+    keepPlaces: pipeline.keepPlaces,
+    tearDown: (px, py) => {
+      destroyPixel(px, py);
+      _wodArrival.keys.delete(`${px},${py}`);
+    },
+    resized: (distance) => {
+      stepTerrainSlots(distance);
+      weatherFog = weatherFogRow(weather);
+    },
+  });
   // WD3: online, the homes' towns in their layouts before the first town is built (the ask went out at the boot's top)
   if (_homeLayoutsAsk) {
     status('reading the towns of the homes');
@@ -30291,7 +30284,7 @@ const _pixelOrder = [];   // NEAR-FIRST: the frame's pixel walk, nearest first -
       if (oceanHoles) ohFrame(dt);   // OH-B: OceanHoles.Update - its DefaultExecutionOrder(32002) puts it after every Update of the sea's own
     }
     };
-    frameDwTerrainPass();
+    frameDwTerrainPass(); landView.frame();   // the land view row, applied before the stream's step
     const wasMapPixel = { x: state.current.x, y: state.current.y };   // state.update overwrites it; PlayerGPS's lastMapPixelX/Y
     const r = state.update(cam.pos);
     const frameOriginShift = () => {   // PERF-V8
@@ -30590,7 +30583,7 @@ const _pixelOrder = [];   // NEAR-FIRST: the frame's pixel walk, nearest first -
     if (_tamrielRoads) _tamrielRoads.frame(state.current);   // TESA14: the roads past the Bay, as the places that stand move
     if (_arenaTemplates && !building) sweepArenaPixels();   // TESA2: Arena's places landed or changed - their pixels, the same way
     if (_capitalBase && !building) sweepCapitalPixels();   // TESA10: the fit or the land moved - the capitals' pixels, the same way
-    if (!building) { beyondSites.refresh(); townLooks.frame(); }   // the places past the Bay moved, or a town look changed: the pixels they reach built again
+    if (!building) { beyondSites.refresh(); townLooks.frame(); worldSwitches.frame(); }   // the places past the Bay moved, or a town look or a world switch changed: the pixels they reach built again
     if (_arenaRoadsStale.size && !building) sweepArenaRoads();   // TESA4: and their roads
     if (seasonsActive) seasons.tick();   // SIB1: RefreshSeasonAfterLoad's second half, the frame after a load
     refreshHomeLooks();   // HOME-LOOK: a look landed or changed repaints the home where it stands

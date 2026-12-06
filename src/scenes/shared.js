@@ -870,8 +870,8 @@ export function parkourSwitchOn(search) {
 /** FOREST1: THE REAL FORESTS' SWITCH - the Features row (`realForests`) on
  *  the enhanced skin, and on for everyone online whatever their skin: the
  *  woods are the ground Logging's trees stand on, and the room agrees on
- *  its ground (parkourSwitchOn's shape). `?forests=off` the kill door, offline. The
- *  world host reads it once, at its mount (a flip reaches the next world). */
+ *  its ground (parkourSwitchOn's shape). `?forests=off` the kill door, offline.
+ *  The world host reads it as each pixel builds, and a change offline builds the land in sight again (scenes/live-world-switches.js). */
 export function realForestsOn(search) {
   // AUDIT FOREST1 F6: the kill door is offline's alone - online the woods are the room's ground, and a peer who shut
   // them would stand Logging's trees where nobody else sees a tree
@@ -967,7 +967,7 @@ export function capitalsOn(search) {
 
 /** VERGE1: THE CLEAR ROADSIDES' SWITCH - the Features row (`roadVerges`) on the enhanced skin, and on for everyone
  *  online whatever their skin: where the wild's flats stand is the room's ground (realForestsOn's shape). `?verges=off`
- *  the kill door, offline. The world host reads it once, at its mount. */
+ *  the kill door, offline. The world host reads it as each pixel builds, and a change offline builds the land in sight again (scenes/live-world-switches.js). */
 export function roadVergesOn(search) {
   if (pageParam('verges', search) === 'off' && !isOnlinePage(search)) return false;
   const row = onlineForcedPref('roadVerges', search) ?? getPref('roadVerges');
@@ -976,7 +976,7 @@ export function roadVergesOn(search) {
 
 /** ECOTONE1: THE BLENDED CLIMATES' SWITCH - the Features row (`climateBlend`) on the enhanced skin, and on for everyone
  *  online: the border moves the wild's flats, the room's ground (realForestsOn's shape). `?ecotone=off` the kill door,
- *  offline. The world host reads it once, at its mount. */
+ *  offline. The world host reads it as each pixel builds, and a change offline builds the land in sight again (scenes/live-world-switches.js). */
 export function climateBlendOn(search) {
   if (pageParam('ecotone', search) === 'off' && !isOnlinePage(search)) return false;
   const row = onlineForcedPref('climateBlend', search) ?? getPref('climateBlend');
